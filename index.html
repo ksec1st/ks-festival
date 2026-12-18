@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#24113d">
+  <title>KS Festival | Waiting Screen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./css/style.css">
+  <script defer src="./js/display.js"></script>
+</head>
+<body class="display-page">
+  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+  <div class="sparkle-field" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <main class="festival-stage" id="festivalStage">
+    <header class="stage-header">
+      <div class="brand-lockup">
+        <div class="brand-mark">KS</div>
+        <div><div class="brand-name">KS FESTIVAL</div><div class="brand-school" id="schoolName">KYOTO SHOUEI HIGH SCHOOL</div></div>
+      </div>
+      <div class="header-right"><span class="live-dot"></span><span>文化祭 LIVE</span><time id="headerClock">--:--:--</time></div>
+    </header>
+
+    <section class="screen screen-opening is-active" id="screenOpening">
+      <div class="eyebrow"><span></span><span id="openingEyebrow">WELCOME TO OUR FESTIVAL</span><span></span></div>
+      <div class="opening-copy">
+        <p class="jp-kicker">最高の一日を、みんなで。</p>
+        <h1 id="eventTitle">CULTURE<br><em>FESTIVAL</em></h1>
+        <p class="event-date" id="eventDateLabel">2027 — SCHOOL FESTIVAL</p>
+      </div>
+      <div class="countdown-panel">
+        <div class="countdown-caption">OPENING CEREMONY STARTS IN</div>
+        <div class="countdown" id="countdown"><span>00</span><b>:</b><span>00</span><b>:</b><span>00</span><b>:</b><span>00</span></div>
+        <div class="countdown-units"><span>DAYS</span><span>HOURS</span><span>MINUTES</span><span>SECONDS</span></div>
+      </div>
+      <div class="opening-bottom"><span>MAKE MEMORIES TOGETHER</span><span class="bottom-line"></span><span id="openingDateSmall">KS FESTIVAL</span></div>
+    </section>
+
+    <section class="screen screen-program" id="screenProgram">
+      <div class="section-heading"><span class="section-index">01 / UP NEXT</span><span class="heading-rule"></span><span class="section-jp">次のプログラム</span></div>
+      <div class="program-layout">
+        <div class="program-main">
+          <div class="program-label"><span class="label-star">✦</span> NEXT PROGRAM</div>
+          <div class="program-time" id="programTime">10:30 <small>START</small></div>
+          <h1 id="programTitle">軽音楽部 LIVE</h1>
+          <p class="program-group" id="programGroup">軽音楽部</p>
+          <p class="program-description" id="programDescription">最高のステージをお楽しみください。</p>
+        </div>
+        <aside class="program-side">
+          <div class="side-card"><span class="side-label">CURRENT TIME</span><strong id="programClock">--:--</strong><small id="programClockDate">----</small></div>
+          <div class="side-card next-card"><span class="side-label">COMING UP NEXT</span><strong id="followingTitle">次の企画</strong><small id="followingTime">TIME TBA</small></div>
+        </aside>
+      </div>
+      <div class="program-footer"><span>KS FESTIVAL</span><span>ENJOY EVERY MOMENT <b>✦</b></span></div>
+    </section>
+
+    <section class="screen screen-standby" id="screenStandby">
+      <div class="standby-center">
+        <div class="standby-orbit"><span>✦</span></div>
+        <p class="standby-overline">TAKE A MOMENT & ENJOY</p>
+        <h1 id="standbyTitle">COMING<br><em>UP NEXT</em></h1>
+        <div class="standby-clock" id="standbyClock">--:--:--</div>
+        <p class="standby-date" id="standbyDate">----</p>
+        <div class="standby-next"><span>NEXT PROGRAM</span><strong id="standbyNextTitle">プログラムをお待ちください</strong><small id="standbyNextTime">---</small></div>
+      </div>
+    </section>
+
+    <div class="news-bar" id="newsBar"><div class="news-tag"><span>✦</span> NEWS</div><div class="news-viewport"><div class="news-track" id="newsTrack">KS Festivalへようこそ！本日はご来場ありがとうございます。</div></div></div>
+    <footer class="stage-footer"><span id="footerSchool">KYOTO SHOUEI HIGH SCHOOL</span><span>KS FESTIVAL <b>2027</b></span><span id="footerClock">--:--:--</span></footer>
+  </main>
+  <div class="display-error" id="displayError" hidden>表示データを読み込めませんでした。</div>
+</body>
+</html>

@@ -1,0 +1,108 @@
+(() => {
+  "use strict";
+  const KEY = "ksFestivalStateV1";
+  const defaults = {
+    mode: "opening",
+    event: { title: "CULTURE FESTIVAL", school: "KYOTO SHOUEI HIGH SCHOOL", dateLabel: "2027 — SCHOOL FESTIVAL", countdownTarget: "", standbyTitle: "COMING UP NEXT" },
+    programs: [{ id: "sample-1", title: "軽音楽部 LIVE", group: "軽音楽部", time: "10:30", description: "最高のステージをお楽しみください。" }, { id: "sample-2", title: "ダンスパフォーマンス", group: "ダンス部", time: "11:15", description: "エネルギッシュなパフォーマンスをお届けします。" }],
+    news: [{ id: "sample-news", text: "KS Festivalへようこそ！本日はご来場ありがとうございます。", enabled: true }],
+    background: { type: "gradient", url: "", overlay: 20 }
+  };
+  const $ = id => document.getElementById(id);
+  let state = load();
+  let toastTimer;
+  function load() {
+    try { const s = JSON.parse(localStorage.getItem(KEY)); return s ? { ...structuredClone(defaults), ...s, event:{...defaults.event,...(s.event||{})}, background:{...defaults.background,...(s.background||{})}, programs:Array.isArray(s.programs)?s.programs:defaults.programs, news:Array.isArray(s.news)?s.news:defaults.news } : structuredClone(defaults); }
+    catch (_) { return structuredClone(defaults); }
+  }
+  function save(message = "保存しました") { localStorage.setItem(KEY, JSON.stringify(state)); window.dispatchEvent(new Event("ksfestival:update")); render(); toast(message); }
+  function toast(message) { const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2300); }
+  function escapeHtml(v) { return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+  function switchTab(name) {
+    document.querySelectorAll(".tab-panel").forEach(p=>p.classList.toggle("active",p.id===`tab-${name}`));
+    document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));
+    const titles={dashboard:"ダッシュボード",programs:"プログラム管理",news:"NEWS管理",appearance:"背景・デザイン"};
+    $("pageTitle").textContent=titles[name]||"ダッシュボード";
+  }
+  document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.tab)));
+  document.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>switchTab(b.dataset.goto)));
+  document.querySelectorAll(".mode-option").forEach(b=>b.addEventListener("click",()=>{state.mode=b.dataset.mode;save("表示モードを変更しました");}));
+  function render() {
+    $("statMode").textContent=(state.mode||"opening").toUpperCase();
+    $("statPrograms").textContent=state.programs.length;
+    $("statNews").textContent=state.news.filter(n=>n.enabled).length;
+    document.querySelectorAll(".mode-option").forEach(b=>b.classList.toggle("selected",b.dataset.mode===state.mode));
+    $("eventTitleInput").value=state.event.title||"";
+    $("schoolNameInput").value=state.event.school||"";
+    $("eventDateInput").value=state.event.dateLabel||"";
+    $("countdownTargetInput").value=state.event.countdownTarget||"";
+    $("standbyTitleInput").value=state.event.standbyTitle||"";
+    $("backgroundType").value=state.background.type||"gradient";
+    $("backgroundUrl").value=state.background.url||"";
+    $("overlayOpacity").value=state.background.overlay??20;
+    $("overlayValue").textContent=`${$("overlayOpacity").value}%`;
+    renderPrograms(); renderNews();
+  }
+  function renderPrograms() {
+    const list=$("programList"); list.innerHTML="";
+    $("programCountLabel").textContent=`${state.programs.length} ITEMS`;
+    $("programEmpty").style.display=state.programs.length?"none":"block";
+    [...state.programs].sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99")).forEach(p=>{
+      const row=document.createElement("div"); row.className="program-row";
+      row.innerHTML=`<div class="row-time">${escapeHtml(p.time||"--:--")}</div><div class="row-content"><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.group||"担当未設定")}　${escapeHtml(p.description||"")}</small></div><div class="row-actions"><button class="text-button" data-edit="${escapeHtml(p.id)}">編集</button><button class="text-button delete" data-delete="${escapeHtml(p.id)}">削除</button></div>`;
+      list.appendChild(row);
+    });
+    list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openProgram(b.dataset.edit)));
+    list.querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>{if(confirm("このプログラムを削除しますか？")){state.programs=state.programs.filter(p=>p.id!==b.dataset.delete);save("プログラムを削除しました");}}));
+  }
+  function renderNews() {
+    const list=$("newsList"); list.innerHTML=""; $("newsEmpty").style.display=state.news.length?"none":"block";
+    state.news.forEach(n=>{
+      const row=document.createElement("div"); row.className="news-row";
+      row.innerHTML=`<input class="news-toggle" type="checkbox" ${n.enabled?"checked":""} aria-label="表示切替"><div class="row-content"><b>${escapeHtml(n.text)}</b><small>${n.enabled?"DISPLAY ON":"DISPLAY OFF"}</small></div><div class="row-actions"><button class="text-button" data-edit-news="${escapeHtml(n.id)}">編集</button><button class="text-button delete" data-delete-news="${escapeHtml(n.id)}">削除</button></div>`;
+      row.querySelector("input").addEventListener("change",e=>{n.enabled=e.target.checked;save("NEWSの表示設定を変更しました");});
+      list.appendChild(row);
+    });
+    list.querySelectorAll("[data-edit-news]").forEach(b=>b.addEventListener("click",()=>openNews(b.dataset.editNews)));
+    list.querySelectorAll("[data-delete-news]").forEach(b=>b.addEventListener("click",()=>{if(confirm("このNEWSを削除しますか？")){state.news=state.news.filter(n=>n.id!==b.dataset.deleteNews);save("NEWSを削除しました");}}));
+  }
+  function openProgram(id) {
+    const p=state.programs.find(x=>x.id===id);
+    $("programForm").reset(); $("programId").value=p?.id||"";
+    $("programTitleInput").value=p?.title||""; $("programGroupInput").value=p?.group||"";
+    $("programTimeInput").value=p?.time||""; $("programDescriptionInput").value=p?.description||"";
+    $("programDialogTitle").textContent=p?"プログラムを編集":"プログラムを追加";
+    $("programDialog").showModal();
+  }
+  function openNews(id) {
+    const n=state.news.find(x=>x.id===id);
+    $("newsForm").reset(); $("newsId").value=n?.id||""; $("newsTextInput").value=n?.text||"";
+    $("newsEnabledInput").checked=n?n.enabled:true; $("newsDialogTitle").textContent=n?"NEWSを編集":"NEWSを追加";
+    $("newsDialog").showModal();
+  }
+  $("addProgramButton").addEventListener("click",()=>openProgram(""));
+  $("saveProgramButton").addEventListener("click",e=>{
+    e.preventDefault(); const title=$("programTitleInput").value.trim(); if(!title){$("programTitleInput").focus();return;}
+    const id=$("programId").value||`program-${Date.now()}`;
+    const item={id,title,group:$("programGroupInput").value.trim(),time:$("programTimeInput").value,description:$("programDescriptionInput").value.trim()};
+    const i=state.programs.findIndex(p=>p.id===id); if(i>=0)state.programs[i]=item;else state.programs.push(item);
+    $("programDialog").close();save("プログラムを保存しました");
+  });
+  $("addNewsButton").addEventListener("click",()=>openNews(""));
+  $("saveNewsButton").addEventListener("click",e=>{
+    e.preventDefault(); const text=$("newsTextInput").value.trim(); if(!text){$("newsTextInput").focus();return;}
+    const id=$("newsId").value||`news-${Date.now()}`; const item={id,text,enabled:$("newsEnabledInput").checked};
+    const i=state.news.findIndex(n=>n.id===id);if(i>=0)state.news[i]=item;else state.news.push(item);
+    $("newsDialog").close();save("NEWSを保存しました");
+  });
+  $("saveEventButton").addEventListener("click",()=>{
+    state.event={title:$("eventTitleInput").value.trim(),school:$("schoolNameInput").value.trim(),dateLabel:$("eventDateInput").value.trim(),countdownTarget:$("countdownTargetInput").value,standbyTitle:$("standbyTitleInput").value.trim()};
+    save("イベント情報を保存しました");
+  });
+  $("overlayOpacity").addEventListener("input",()=> $("overlayValue").textContent=`${$("overlayOpacity").value}%`);
+  $("saveBackgroundButton").addEventListener("click",()=>{
+    state.background={type:$("backgroundType").value,url:$("backgroundUrl").value.trim(),overlay:Number($("overlayOpacity").value)};
+    save("背景設定を保存しました");
+  });
+  render();
+})();
