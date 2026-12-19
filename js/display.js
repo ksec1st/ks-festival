@@ -15,6 +15,9 @@
     slideshow: { mainImages: [], logoImages: [], interval: 8 }
   };
   const $ = id => document.getElementById(id);
+  // Slideshow版ではロゴ文字要素など一部DOMを画像エリアに置き換えているため、
+  // 存在しない要素へのtextContent代入で描画全体が停止しないようにする。
+  const setText = (id, value) => { const el = $(id); if (el) el.textContent = value ?? ""; };
   const clone = value => JSON.parse(JSON.stringify(value));
   let state = clone(defaults);
   let firebaseUnsubscribe = null;
@@ -61,11 +64,11 @@
       schedule.appendChild(item);
     });
     if (!list.length) schedule.innerHTML = '<div class="schedule-item"><strong>プログラム未登録</strong><small>管理画面から登録してください</small></div>' ;
-    $("programTime").textContent = current?.time || "--:--";
-    $("programTitle").textContent = current?.title || "プログラム未登録";
-    $("programGroup").textContent = current?.group || "";
-    $("programDescription").textContent = current?.description || "次の企画をお待ちください。";
-    const ribbon = $("ribbonItems"); ribbon.innerHTML = "";
+    setText("programTime", current?.time || "--:--");
+    setText("programTitle", current?.title || "プログラム未登録");
+    setText("programGroup", current?.group || "");
+    setText("programDescription", current?.description || "次の企画をお待ちください。");
+    const ribbon = $("ribbonItems"); if (!ribbon) return; ribbon.innerHTML = "";
     list.slice(0,5).forEach(p => { const item=document.createElement("div"); item.className="ribbon-item"; item.innerHTML=`<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`; ribbon.appendChild(item); });
   }
   function getVideoEmbed(url) {
@@ -113,14 +116,15 @@
   }
   function render() {
     document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;
-    $("eventYear").textContent=(e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027";
-    $("eventTitleHeader").textContent=`${e.title||"KS FESTIVAL"} — SCHOOL CULTURE FESTIVAL`;
-    $("brandSchool").textContent=(e.school||"KYOTO SHOUEI").replace(/ HIGH SCHOOL/i,"");
-    $("eventDateLabel").textContent=e.dateLabel||"SCHOOL FESTIVAL";
+    setText("eventYear", (e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027");
+    setText("eventTitleHeader", `${e.title||"KS FESTIVAL"} — SCHOOL CULTURE FESTIVAL`);
+    // PHASE 6では校名テキストをロゴスライドショーに置き換えているため、要素がなくても続行する。
+    setText("brandSchool", (e.school||"KYOTO SHOUEI").replace(/ HIGH SCHOOL/i,""));
+    setText("eventDateLabel", e.dateLabel||"SCHOOL FESTIVAL");
     const labels={opening:"OPENING / COUNTDOWN",program:"PROGRAM / NEXT STAGE",standby:"STANDBY / PLEASE WAIT"};
-    $("modeLabel").textContent=labels[state.mode]||labels.opening;
+    setText("modeLabel", labels[state.mode]||labels.opening);
     renderPrograms();
-    const news=(state.news||[]).filter(n=>n.enabled&&n.text).map(n=>n.text); $("newsTrack").textContent=news.length?news.join("　　✦　　"):"KS Festivalへようこそ！";
+    const news=(state.news||[]).filter(n=>n.enabled&&n.text).map(n=>n.text); setText("newsTrack", news.length?news.join("　　✦　　"):"KS Festivalへようこそ！");
     applyBackground(state.background||{});
     const slideshow = state.slideshow || defaults.slideshow;
     setSlideshow("main", slideshow.mainImages, slideshow.interval);
