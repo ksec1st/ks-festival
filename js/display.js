@@ -92,27 +92,67 @@
   }
   const slideTimers = { main: null, logo: null };
   const slideIndexes = { main: 0, logo: 0 };
+  function normalizeImageUrl(value) {
+    if (typeof value !== "string") return "";
+    const raw = value.trim();
+    if (!raw) return "";
+    try {
+      const url = new URL(raw);
+      if (url.protocol !== "https:" && url.protocol !== "http:") return "";
+      // Google Drive共有リンクを画像表示用URLへ変換
+      if (/(^|\.)drive\.google\.com$/i.test(url.hostname)) {
+        const match = url.pathname.match(/\/file\/d\/([^/]+)/);
+        const id = match?.[1] || url.searchParams.get("id");
+        if (id) return `https://drive.google.com/uc?export=view&id=${encodeURIComponent(id)}`;
+      }
+      return url.href;
+    } catch (_) { return ""; }
+  }
   function setSlideshow(kind, urls, seconds) {
     const root = $(kind === "main" ? "mainSlideshow" : "logoSlideshow");
     if (!root) return;
     const images = [...root.querySelectorAll("img")];
+    if (images.length < 2) { console.warn(`KS Festival: ${kind} slideshow requires two image elements.`); return; }
     if (slideTimers[kind]) clearInterval(slideTimers[kind]);
     slideTimers[kind] = null;
     slideIndexes[kind] = 0;
-    const list = (Array.isArray(urls) ? urls : []).filter(url => typeof url === "string" && /^https?:\/\//i.test(url));
+    const list = [...new Set((Array.isArray(urls) ? urls : []).map(normalizeImageUrl).filter(Boolean))];
     root.classList.toggle("has-slides", list.length > 0);
     if (kind === "main" && root.parentElement) root.parentElement.classList.toggle("slideshow-active", list.length > 0);
-    if (!list.length) { images.forEach(img => { img.removeAttribute("src"); img.classList.remove("is-visible"); }); return; }
-    let active = 0;
+    root.dataset.slideCount = String(list.length);
+    if (!list.length) {
+      images.forEach(img => { img.onload = null; img.onerror = null; img.removeAttribute("src"); img.classList.remove("is-visible"); });
+      if (kind === "logo") console.info("KS Festival: ロゴ画像が未登録です。管理画面の『※2 右上ロゴエリア』に画像URLを登録して保存してください。");
+      return;
+    }
+    let active = -1;
+    let attempts = 0;
     const show = index => {
-      const next = 1 - active;
-      images[next].onload = () => { images[next].classList.add("is-visible"); images[active].classList.remove("is-visible"); active = next; };
-      images[next].onerror = () => { images[next].classList.remove("is-visible"); };
-      images[next].src = list[index];
-      if (images[next].complete && images[next].naturalWidth) { images[next].classList.add("is-visible"); images[active].classList.remove("is-visible"); active = next; }
+      const next = active === 0 ? 1 : 0;
+      const img = images[next];
+      attempts = 0;
+      const loadAt = candidate => {
+        if (candidate >= list.length) {
+          console.error(`KS Festival: ${kind} slideshowの画像を読み込めませんでした。URLが画像ファイルへ直接アクセスできるか確認してください。`);
+          return;
+        }
+        img.onload = () => {
+          img.classList.add("is-visible");
+          if (active >= 0) images[active].classList.remove("is-visible");
+          active = next;
+          attempts = 0;
+        };
+        img.onerror = () => { attempts++; loadAt((index + attempts) % list.length); };
+        img.src = list[candidate];
+        if (img.complete && img.naturalWidth > 0) img.onload();
+      };
+      loadAt(index);
     };
     show(0);
-    if (list.length > 1) slideTimers[kind] = setInterval(() => { slideIndexes[kind] = (slideIndexes[kind] + 1) % list.length; show(slideIndexes[kind]); }, Math.max(2, Number(seconds) || 8) * 1000);
+    if (list.length > 1) slideTimers[kind] = setInterval(() => {
+      slideIndexes[kind] = (slideIndexes[kind] + 1) % list.length;
+      show(slideIndexes[kind]);
+    }, Math.max(2, Number(seconds) || 8) * 1000);
   }
   function render() {
     document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;

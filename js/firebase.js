@@ -41,6 +41,15 @@
       ...JSON.parse(JSON.stringify(base)), ...remote,
       event: { ...base.event, ...(remote.event || {}) },
       background: { ...base.background, ...(remote.background || {}) },
+      // PHASE 6: slideshowは部分保存・旧データでも既定値を保持する。
+      // remote.slideshow全体でbaseを上書きするとlogoImagesが欠落する場合がある。
+      slideshow: {
+        ...base.slideshow,
+        ...(remote.slideshow || {}),
+        mainImages: Array.isArray(remote.slideshow?.mainImages) ? remote.slideshow.mainImages : [...(base.slideshow?.mainImages || [])],
+        logoImages: Array.isArray(remote.slideshow?.logoImages) ? remote.slideshow.logoImages : [...(base.slideshow?.logoImages || [])],
+        interval: Math.min(60, Math.max(2, Number(remote.slideshow?.interval) || Number(base.slideshow?.interval) || 8))
+      },
       programs: Array.isArray(remote.programs) ? remote.programs : [],
       news: Array.isArray(remote.news) ? remote.news : []
     };
