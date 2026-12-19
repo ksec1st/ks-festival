@@ -14,13 +14,7 @@
     background: { type: "gradient", url: "", overlay: 20 }
   };
   const $ = id => document.getElementById(id);
-  let state = readState();
-  function readState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      return saved ? { ...structuredClone(defaults), ...saved, event: { ...defaults.event, ...(saved.event || {}) }, background: { ...defaults.background, ...(saved.background || {}) }, programs: Array.isArray(saved.programs) ? saved.programs : defaults.programs, news: Array.isArray(saved.news) ? saved.news : defaults.news } : structuredClone(defaults);
-    } catch (_) { return structuredClone(defaults); }
-  }
+  let state = structuredClone(defaults);
   function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
   function sortedPrograms() { return [...state.programs].sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99")); }
   function getNextProgram() {
@@ -92,7 +86,13 @@
     }
     updateClock();
   }
-  window.addEventListener("storage", e => { if (e.key === KEY) { state = readState(); render(); } });
-  window.addEventListener("ksfestival:update", () => { state = readState(); render(); });
-  render(); setInterval(updateClock, 1000); setInterval(() => { state = readState(); renderPrograms(); }, 30000);
+  render();
+  window.KSFirebase.initialize().then(() => {
+    window.KSFirebase.subscribeState(remoteState => {
+      if (remoteState) state = window.KSFirebase.mergeDefaults(defaults, remoteState);
+      render();
+    }, error => console.error("KS Festival Firebase sync error:", error));
+  }).catch(error => console.error("KS Festival Firebase initialization error:", error));
+  setInterval(updateClock, 1000);
+  setInterval(renderPrograms, 30000);
 })();

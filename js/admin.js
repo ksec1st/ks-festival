@@ -9,13 +9,21 @@
     background: { type: "gradient", url: "", overlay: 20 }
   };
   const $ = id => document.getElementById(id);
-  let state = load();
+  let state = structuredClone(defaults);
+  let unsubscribeState = null;
   let toastTimer;
-  function load() {
-    try { const s = JSON.parse(localStorage.getItem(KEY)); return s ? { ...structuredClone(defaults), ...s, event:{...defaults.event,...(s.event||{})}, background:{...defaults.background,...(s.background||{})}, programs:Array.isArray(s.programs)?s.programs:defaults.programs, news:Array.isArray(s.news)?s.news:defaults.news } : structuredClone(defaults); }
-    catch (_) { return structuredClone(defaults); }
+  function save(message = "保存しました") {
+    if (!window.KSFirebase || !window.KSFirebase.currentUser()) {
+      toast("管理者ログインが必要です");
+      return;
+    }
+    window.KSFirebase.saveState(state)
+      .then(() => toast(message))
+      .catch(error => {
+        console.error("Firebase save failed:", error);
+        toast(`保存できませんでした: ${window.KSFirebase.errorMessage(error)}`);
+      });
   }
-  function save(message = "保存しました") { localStorage.setItem(KEY, JSON.stringify(state)); window.dispatchEvent(new Event("ksfestival:update")); render(); toast(message); }
   function toast(message) { const el=$("toast"); el.textContent=message; el.classList.add("show"); clearTimeout(toastTimer); toastTimer=setTimeout(()=>el.classList.remove("show"),2300); }
   function escapeHtml(v) { return String(v ?? "").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
   function switchTab(name) {
@@ -104,5 +112,55 @@
     state.background={type:$("backgroundType").value,url:$("backgroundUrl").value.trim(),overlay:Number($("overlayOpacity").value)};
     save("背景設定を保存しました");
   });
-  render();
+  function setConnectionMessage(message) { $("connectionMessage").textContent = message; }
+  function showLogin(show) {
+    $("authGate").hidden = !show;
+    $("logoutButton").hidden = show;
+  }
+  $("loginForm").addEventListener("submit", async event => {
+    event.preventDefault();
+    $("authError").textContent = "";
+    $("loginButton").disabled = true;
+    try {
+      await window.KSFirebase.signIn($("loginEmail").value.trim(), $("loginPassword").value);
+      $("loginPassword").value = "";
+    } catch (error) {
+      $("authError").textContent = window.KSFirebase.errorMessage(error);
+    } finally { $("loginButton").disabled = false; }
+  });
+  $("logoutButton").addEventListener("click", async () => {
+    if (unsubscribeState) { unsubscribeState(); unsubscribeState = null; }
+    await window.KSFirebase.signOut();
+  });
+  window.KSFirebase.initialize().then(() => {
+    setConnectionMessage("Firebaseに接続しました。管理者ログインを待っています。");
+    window.KSFirebase.onAuthChanged(async user => {
+      if (!user) {
+        if (unsubscribeState) { unsubscribeState(); unsubscribeState = null; }
+        showLogin(true);
+        setConnectionMessage("未ログイン：管理者アカウントでログインしてください。");
+        return;
+      }
+      showLogin(false);
+      setConnectionMessage(`接続中：${user.email || "管理者"}`);
+      if (unsubscribeState) unsubscribeState();
+      unsubscribeState = window.KSFirebase.subscribeState(async remoteState => {
+        if (remoteState) {
+          state = window.KSFirebase.mergeDefaults(defaults, remoteState);
+          render();
+          setConnectionMessage("Firebase同期中 · 最新データを受信しました");
+        } else {
+          state = structuredClone(defaults);
+          try { await window.KSFirebase.saveState(state); }
+          catch (error) { setConnectionMessage(`初期データ保存エラー：${window.KSFirebase.errorMessage(error)}`); }
+          render();
+        }
+      }, error => setConnectionMessage(`同期エラー：${window.KSFirebase.errorMessage(error)}`));
+    });
+  }).catch(error => {
+    console.error(error);
+    showLogin(true);
+    setConnectionMessage(`Firebase初期化エラー：${window.KSFirebase.errorMessage(error)}`);
+    $("authError").textContent = window.KSFirebase.errorMessage(error);
+  });
 })();
