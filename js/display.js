@@ -121,48 +121,93 @@
     const root = $(kind === "main" ? "mainSlideshow" : "logoSlideshow");
     if (!root) return;
     const images = [...root.querySelectorAll("img")];
-    if (images.length < 2) { console.warn(`KS Festival: ${kind} slideshow requires two image elements.`); return; }
+    if (images.length < 2) {
+      console.warn(`KS Festival: ${kind} slideshow requires two image elements.`);
+      return;
+    }
     if (slideTimers[kind]) clearInterval(slideTimers[kind]);
     slideTimers[kind] = null;
     slideIndexes[kind] = 0;
+
     const list = [...new Set(slideshowUrls(urls).map(normalizeImageUrl).filter(Boolean))];
     root.classList.toggle("has-slides", list.length > 0);
-    if (kind === "main" && root.parentElement) root.parentElement.classList.toggle("slideshow-active", list.length > 0);
+    if (kind === "main" && root.parentElement) {
+      root.parentElement.classList.toggle("slideshow-active", list.length > 0);
+    }
     root.dataset.slideCount = String(list.length);
+
     if (!list.length) {
-      images.forEach(img => { img.onload = null; img.onerror = null; img.removeAttribute("src"); img.classList.remove("is-visible"); });
-      if (kind === "logo") console.warn("KS Festival: ロゴ画像URLを取得できません。受信したslideshow.logoImages:", urls, "正規化後:", list);
+      images.forEach(img => {
+        img.onload = null;
+        img.onerror = null;
+        img.removeAttribute("src");
+        img.classList.remove("is-visible");
+      });
+      if (kind === "logo") {
+        console.warn("KS Festival: ロゴ画像URLがありません。受信値:", urls);
+      }
       return;
     }
+
     let active = -1;
-    let attempts = 0;
-    const show = index => {
+    let requestToken = 0;
+    const show = requestedIndex => {
+      const token = ++requestToken;
       const next = active === 0 ? 1 : 0;
       const img = images[next];
-      attempts = 0;
-      const loadAt = candidate => {
+      const tryCandidate = candidate => {
+        if (token !== requestToken) return;
         if (candidate >= list.length) {
-          console.error(`KS Festival: ${kind} slideshowの画像を読み込めませんでした。URLが画像ファイルへ直接アクセスできるか確認してください。`);
+          console.error(`KS Festival: ${kind} slideshow画像の読み込みに失敗しました。`, {
+            attemptedUrls: list,
+            failedUrl: list[Math.max(0, candidate - 1)],
+            hint: "URLが画像ファイルへ直接アクセスできるか、公開期限・アクセス制限・URLの有効性を確認してください。"
+          });
+          img.onload = null;
+          img.onerror = null;
+          img.removeAttribute("src");
+          img.classList.remove("is-visible");
           return;
         }
+
+        const url = list[candidate];
         img.onload = () => {
+          if (token !== requestToken) return;
+          if (!img.naturalWidth || !img.naturalHeight) {
+            tryCandidate(candidate + 1);
+            return;
+          }
           img.classList.add("is-visible");
           if (active >= 0) images[active].classList.remove("is-visible");
           active = next;
-          attempts = 0;
+          console.info(`KS Festival: ${kind} slideshow image loaded`, {
+            index: candidate,
+            width: img.naturalWidth,
+            height: img.naturalHeight,
+            url
+          });
         };
-        img.onerror = () => { attempts++; loadAt((index + attempts) % list.length); };
-        img.src = list[candidate];
+        img.onerror = () => {
+          if (token !== requestToken) return;
+          console.error(`KS Festival: ${kind} slideshow image failed`, { index: candidate, url });
+          // 1枚だけのときも無限リトライせず、失敗を明確に記録する。
+          tryCandidate(candidate + 1);
+        };
+        img.src = url;
         if (img.complete && img.naturalWidth > 0) img.onload();
       };
-      loadAt(index);
+      tryCandidate(requestedIndex);
     };
+
     show(0);
-    if (list.length > 1) slideTimers[kind] = setInterval(() => {
-      slideIndexes[kind] = (slideIndexes[kind] + 1) % list.length;
-      show(slideIndexes[kind]);
-    }, Math.max(2, Number(seconds) || 8) * 1000);
+    if (list.length > 1) {
+      slideTimers[kind] = setInterval(() => {
+        slideIndexes[kind] = (slideIndexes[kind] + 1) % list.length;
+        show(slideIndexes[kind]);
+      }, Math.max(2, Number(seconds) || 8) * 1000);
+    }
   }
+
   function render() {
     document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;
     setText("eventYear", (e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027");
