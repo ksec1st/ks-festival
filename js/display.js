@@ -120,37 +120,42 @@
   function setSlideshow(kind, urls, seconds) {
     const root = $(kind === "main" ? "mainSlideshow" : "logoSlideshow");
     if (!root) return;
-    const images = [...root.querySelectorAll("img")];
-    if (images.length < 2) {
-      console.warn(`KS Festival: ${kind} slideshow requires two image elements.`);
-      return;
-    }
+
     if (slideTimers[kind]) clearInterval(slideTimers[kind]);
     slideTimers[kind] = null;
     slideIndexes[kind] = 0;
 
     const list = [...new Set(slideshowUrls(urls).map(normalizeImageUrl).filter(Boolean))];
     root.classList.toggle("has-slides", list.length > 0);
-    // OBS/Chromiumで外部CSSのopacity/displayが競合しても表示できるよう、
-    // スライドショー領域の表示状態をインラインでも明示する。
     root.style.setProperty("display", list.length > 0 ? "flex" : "none", "important");
     root.style.setProperty("visibility", "visible", "important");
+    root.style.setProperty("opacity", "1", "important");
     root.style.setProperty("z-index", kind === "main" ? "50" : "5", "important");
     if (kind === "main" && root.parentElement) {
       root.parentElement.classList.toggle("slideshow-active", list.length > 0);
     }
     root.dataset.slideCount = String(list.length);
 
-    if (!list.length) {
-      images.forEach(img => {
-        img.onload = null;
-        img.onerror = null;
-        img.removeAttribute("src");
-        img.classList.remove("is-visible");
+    // 既存HTML側のimg構成やclass名の差異に依存しないよう、表示用2枚をここで統一生成する。
+    root.replaceChildren();
+    const images = [0, 1].map(index => {
+      const img = document.createElement("img");
+      img.className = "slide-image";
+      img.alt = kind === "main" ? `メインスライド ${index + 1}` : `ロゴスライド ${index + 1}`;
+      img.decoding = "async";
+      img.draggable = false;
+      Object.assign(img.style, {
+        position: "absolute", inset: "0", display: "block",
+        width: "100%", height: "100%", maxWidth: "100%", maxHeight: "100%",
+        objectFit: "contain", objectPosition: "center", visibility: "visible",
+        opacity: "0", zIndex: "1"
       });
-      if (kind === "logo") {
-        console.warn("KS Festival: ロゴ画像URLがありません。受信値:", urls);
-      }
+      root.appendChild(img);
+      return img;
+    });
+
+    if (!list.length) {
+      if (kind === "logo") console.warn("KS Festival: ロゴ画像URLがありません。受信値:", urls);
       return;
     }
 
@@ -165,14 +170,13 @@
         if (candidate >= list.length) {
           console.error(`KS Festival: ${kind} slideshow画像の読み込みに失敗しました。`, {
             attemptedUrls: list,
-            failedUrl: list[Math.max(0, candidate - 1)],
-            hint: "URLが画像ファイルへ直接アクセスできるか、公開期限・アクセス制限・URLの有効性を確認してください。"
+            failedUrl: list[Math.max(0, candidate - 1)]
           });
           img.onload = null;
           img.onerror = null;
           img.removeAttribute("src");
           img.classList.remove("is-visible");
-          img.style.opacity = "0";
+          img.style.setProperty("opacity", "0", "important");
           return;
         }
 
@@ -183,36 +187,24 @@
             tryCandidate(candidate + 1);
             return;
           }
-          img.classList.add("is-visible");
-          // CSSの競合で読み込み済み画像がopacity:0のままになるケースを防止
-          Object.assign(img.style, {
-            display: "block",
-            visibility: "visible",
-            opacity: "1",
-            zIndex: "2",
-            position: "absolute",
-            inset: "0",
-            width: "100%",
-            height: "100%",
-            objectFit: kind === "logo" ? "contain" : "contain"
-          });
           if (active >= 0) {
             images[active].classList.remove("is-visible");
-            images[active].style.opacity = "0";
-            images[active].style.zIndex = "1";
+            images[active].style.setProperty("opacity", "0", "important");
+            images[active].style.setProperty("z-index", "1", "important");
           }
+          img.classList.add("is-visible");
+          img.style.setProperty("display", "block", "important");
+          img.style.setProperty("visibility", "visible", "important");
+          img.style.setProperty("opacity", "1", "important");
+          img.style.setProperty("z-index", "2", "important");
           active = next;
           console.info(`KS Festival: ${kind} slideshow image loaded`, {
-            index: candidate,
-            width: img.naturalWidth,
-            height: img.naturalHeight,
-            url
+            index: candidate, width: img.naturalWidth, height: img.naturalHeight, url
           });
         };
         img.onerror = () => {
           if (token !== requestToken) return;
           console.error(`KS Festival: ${kind} slideshow image failed`, { index: candidate, url });
-          // 1枚だけのときも無限リトライせず、失敗を明確に記録する。
           tryCandidate(candidate + 1);
         };
         img.src = url;
