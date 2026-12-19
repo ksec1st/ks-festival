@@ -131,6 +131,11 @@
 
     const list = [...new Set(slideshowUrls(urls).map(normalizeImageUrl).filter(Boolean))];
     root.classList.toggle("has-slides", list.length > 0);
+    // OBS/Chromiumで外部CSSのopacity/displayが競合しても表示できるよう、
+    // スライドショー領域の表示状態をインラインでも明示する。
+    root.style.setProperty("display", list.length > 0 ? "flex" : "none", "important");
+    root.style.setProperty("visibility", "visible", "important");
+    root.style.setProperty("z-index", kind === "main" ? "50" : "5", "important");
     if (kind === "main" && root.parentElement) {
       root.parentElement.classList.toggle("slideshow-active", list.length > 0);
     }
@@ -167,6 +172,7 @@
           img.onerror = null;
           img.removeAttribute("src");
           img.classList.remove("is-visible");
+          img.style.opacity = "0";
           return;
         }
 
@@ -178,7 +184,23 @@
             return;
           }
           img.classList.add("is-visible");
-          if (active >= 0) images[active].classList.remove("is-visible");
+          // CSSの競合で読み込み済み画像がopacity:0のままになるケースを防止
+          Object.assign(img.style, {
+            display: "block",
+            visibility: "visible",
+            opacity: "1",
+            zIndex: "2",
+            position: "absolute",
+            inset: "0",
+            width: "100%",
+            height: "100%",
+            objectFit: kind === "logo" ? "contain" : "contain"
+          });
+          if (active >= 0) {
+            images[active].classList.remove("is-visible");
+            images[active].style.opacity = "0";
+            images[active].style.zIndex = "1";
+          }
           active = next;
           console.info(`KS Festival: ${kind} slideshow image loaded`, {
             index: candidate,
