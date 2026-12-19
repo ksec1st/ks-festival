@@ -6,7 +6,13 @@
   <title>KS Festival | Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/admin.css"><script defer src="./js/admin.js"></script>
+  <link rel="stylesheet" href="./css/admin.css">
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
+  <script defer src="./js/firebase-config.js"></script>
+  <script defer src="./js/firebase.js"></script>
+  <script defer src="./js/admin.js"></script>
 </head>
 <body class="admin-page">
   <aside class="sidebar">
@@ -19,8 +25,8 @@
     <div class="sidebar-bottom"><div class="connection-indicator"><i></i><span>LOCAL PREVIEW MODE</span></div><small>PHASE 2.0 / 2.1</small></div>
   </aside>
   <main class="admin-main">
-    <header class="admin-topbar"><div><div class="breadcrumb">KS FESTIVAL <span>/</span> ADMIN</div><h1 id="pageTitle">ダッシュボード</h1></div><div class="top-actions"><a class="preview-button" href="./index.html" target="_blank">↗ 表示画面を開く</a><span class="admin-avatar">KS</span></div></header>
-    <div class="local-notice"><b>DESIGN PREVIEW</b><span>現在はブラウザ内保存で動作します。Firebase同期・ログイン認証はPHASE 3で実装します。</span></div>
+    <header class="admin-topbar"><div><div class="breadcrumb">KS FESTIVAL <span>/</span> ADMIN</div><h1 id="pageTitle">ダッシュボード</h1></div><div class="top-actions"><a class="preview-button" href="./index.html" target="_blank">↗ 表示画面を開く</a><button class="preview-button" id="logoutButton" type="button" hidden>ログアウト</button><span class="admin-avatar">KS</span></div></header>
+    <div class="local-notice" id="connectionNotice"><b>FIREBASE</b><span id="connectionMessage">Firebaseへ接続しています...</span></div>
 
     <section class="tab-panel active" id="tab-dashboard">
       <div class="welcome-row"><div><p class="muted-kicker">WELCOME BACK</p><h2>文化祭のステージを、<em>ここから。</em></h2><p>表示モードや当日のプログラムを管理できます。</p></div><div class="welcome-spark">✦</div></div>
@@ -74,6 +80,17 @@
   <dialog id="programDialog" class="editor-dialog"><form method="dialog" id="programForm"><div class="dialog-head"><div><span class="panel-kicker">PROGRAM EDITOR</span><h3 id="programDialogTitle">プログラムを追加</h3></div><button class="icon-close" value="cancel" aria-label="閉じる">×</button></div><input type="hidden" id="programId"><label>企画名<input id="programTitleInput" required maxlength="70" placeholder="例：軽音楽部 LIVE"></label><label>出演団体・担当<input id="programGroupInput" maxlength="60" placeholder="例：軽音楽部"></label><label>開始時刻<input id="programTimeInput" type="time"></label><label>説明<textarea id="programDescriptionInput" rows="3" maxlength="180" placeholder="企画の紹介文"></textarea></label><div class="dialog-actions"><button class="secondary-button" value="cancel">キャンセル</button><button class="primary-button" id="saveProgramButton" value="default">保存する</button></div></form></dialog>
 
   <dialog id="newsDialog" class="editor-dialog"><form method="dialog" id="newsForm"><div class="dialog-head"><div><span class="panel-kicker">NEWS EDITOR</span><h3 id="newsDialogTitle">NEWSを追加</h3></div><button class="icon-close" value="cancel" aria-label="閉じる">×</button></div><input type="hidden" id="newsId"><label>お知らせ内容<input id="newsTextInput" required maxlength="160" placeholder="例：まもなく開演します！"></label><label class="check-label"><input type="checkbox" id="newsEnabledInput" checked> このNEWSを表示する</label><div class="dialog-actions"><button class="secondary-button" value="cancel">キャンセル</button><button class="primary-button" id="saveNewsButton" value="default">保存する</button></div></form></dialog>
+  <section class="auth-gate" id="authGate" hidden>
+    <form class="auth-card" id="loginForm">
+      <div class="auth-mark">KS</div><span class="panel-kicker">KS FESTIVAL / ADMIN ACCESS</span>
+      <h2>管理者ログイン</h2><p>Firebase Authenticationで管理者アカウントにログインしてください。</p>
+      <label>メールアドレス<input id="loginEmail" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+      <label>パスワード<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="パスワード"></label>
+      <button class="primary-button" id="loginButton" type="submit">ログイン <span>→</span></button>
+      <div class="auth-error" id="authError" role="alert"></div>
+      <small>Firebase設定が未入力の場合は js/firebase-config.js を設定してください。</small>
+    </form>
+  </section>
   <div class="toast" id="toast"></div>
 </body>
 </html>
