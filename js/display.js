@@ -32,9 +32,12 @@
     catch (_) { return clone(defaults); }
   }
   function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '\"':"&quot;", "'":"&#39;" }[c])); }
-  function sortedPrograms() { return [...(state.programs || [])].sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99")); }
+  // 表示リストは管理画面で追加した順番を維持する。
+  function orderedPrograms() { return [...(state.programs || [])]; }
+  // UP NEXTの選定だけは開始時刻を基準にする。
+  function sortedProgramsByTime() { return orderedPrograms().sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99")); }
   function getNextProgram() {
-    const list = sortedPrograms(); const now = new Date();
+    const list = sortedProgramsByTime(); const now = new Date();
     const current = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
     const index = list.findIndex(p => p.time && p.time >= current);
     return { current: index >= 0 ? list[index] : (list[0] || null), index: index >= 0 ? index : 0 };
@@ -56,7 +59,7 @@
     if ($("countdown")) $("countdown").textContent = `${String(hours).padStart(2,"0")}:${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
   }
   function renderPrograms() {
-    const list = sortedPrograms(); const { current } = getNextProgram();
+    const list = orderedPrograms(); const { current } = getNextProgram();
     const schedule = $("scheduleList"); if (!schedule) return; schedule.innerHTML = "";
     list.slice(0,6).forEach((p,i) => {
       const item = document.createElement("div"); item.className = `schedule-item${p.id === current?.id ? " is-next" : ""}`;
@@ -68,8 +71,36 @@
     setText("programTitle", current?.title || "プログラム未登録");
     setText("programGroup", current?.group || "");
     setText("programDescription", current?.description || "次の企画をお待ちください。");
-    const ribbon = $("ribbonItems"); if (!ribbon) return; ribbon.innerHTML = "";
-    list.slice(0,5).forEach(p => { const item=document.createElement("div"); item.className="ribbon-item"; item.innerHTML=`<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`; ribbon.appendChild(item); });
+    const ribbon = $("ribbonItems"); if (!ribbon) return;
+    ribbon.innerHTML = "";
+    ribbon.classList.remove("is-scrolling");
+    ribbon.removeAttribute("aria-label");
+    const ribbonPrograms = list;
+    const makeRibbonItem = p => {
+      const item = document.createElement("div");
+      item.className = "ribbon-item";
+      item.innerHTML = `<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`;
+      return item;
+    };
+    if (ribbonPrograms.length <= 5) {
+      ribbonPrograms.forEach(p => ribbon.appendChild(makeRibbonItem(p)));
+    } else {
+      // 6件以上は同じ並びを2周分つなぎ、左方向へシームレスに流す。
+      const track = document.createElement("div");
+      track.className = "ribbon-track";
+      track.setAttribute("aria-label", "プログラム一覧。左方向へ自動スクロールします。");
+      ribbonPrograms.forEach(p => track.appendChild(makeRibbonItem(p)));
+      ribbonPrograms.forEach(p => {
+        const clone = makeRibbonItem(p);
+        clone.setAttribute("aria-hidden", "true");
+        track.appendChild(clone);
+      });
+      // 1周分の移動距離を基準に、ゆっくり一定速度で再生する。
+      const duration = Math.max(32, Math.min(90, ribbonPrograms.length * 7));
+      track.style.setProperty("--ribbon-duration", `${duration}s`);
+      ribbon.appendChild(track);
+      ribbon.classList.add("is-scrolling");
+    }
   }
   function getVideoEmbed(url) {
     try { const u=new URL(url); const host=u.hostname.replace(/^www\./,""); let id="";

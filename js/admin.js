@@ -61,7 +61,7 @@
     const list=$("programList"); list.innerHTML="";
     $("programCountLabel").textContent=`${state.programs.length} ITEMS`;
     $("programEmpty").style.display=state.programs.length?"none":"block";
-    [...state.programs].sort((a,b)=>(a.time||"99:99").localeCompare(b.time||"99:99")).forEach(p=>{
+    state.programs.forEach(p=>{
       const row=document.createElement("div"); row.className="program-row";
       row.innerHTML=`<div class="row-time">${escapeHtml(p.time||"--:--")}</div><div class="row-content"><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.group||"担当未設定")}　${escapeHtml(p.description||"")}</small></div><div class="row-actions"><button class="text-button" data-edit="${escapeHtml(p.id)}">編集</button><button class="text-button delete" data-delete="${escapeHtml(p.id)}">削除</button></div>`;
       list.appendChild(row);
