@@ -14,7 +14,13 @@
     background: { type: "gradient", url: "", overlay: 20 }
   };
   const $ = id => document.getElementById(id);
-  let state = structuredClone(defaults);
+  let state = readState();
+  function readState() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(KEY));
+      return saved ? { ...structuredClone(defaults), ...saved, event: { ...defaults.event, ...(saved.event || {}) }, background: { ...defaults.background, ...(saved.background || {}) }, programs: Array.isArray(saved.programs) ? saved.programs : defaults.programs, news: Array.isArray(saved.news) ? saved.news : defaults.news } : structuredClone(defaults);
+    } catch (_) { return structuredClone(defaults); }
+  }
   function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
   function sortedPrograms() { return [...state.programs].sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99")); }
   function getNextProgram() {
@@ -61,6 +67,65 @@
       ribbon.appendChild(item);
     });
   }
+  function getVideoEmbed(url) {
+    try {
+      const u = new URL(url);
+      const host = u.hostname.replace(/^www\./, "");
+      let id = "";
+      if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
+      if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
+        if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
+        else if (u.pathname.startsWith("/embed/")) id = u.pathname.split("/")[2] || "";
+        else if (u.pathname.startsWith("/shorts/")) id = u.pathname.split("/")[2] || "";
+      }
+      if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(id)}&controls=0&modestbranding=1&playsinline=1&rel=0`;
+      if (host === "vimeo.com" || host === "player.vimeo.com") {
+        const vimeoId = u.pathname.split("/").filter(Boolean).pop();
+        if (vimeoId && /^\d+$/.test(vimeoId)) return `https://player.vimeo.com/video/${vimeoId}?background=1&autoplay=1&muted=1&loop=1&title=0&byline=0&portrait=0`;
+      }
+    } catch (_) {}
+    return "";
+  }
+  function applyBackground(bg) {
+    const video = $("backgroundVideo");
+    let frame = $("backgroundVideoFrame");
+    const overlay = Math.min(80, Math.max(0, Number(bg.overlay) || 0)) / 100;
+    document.body.style.setProperty("--background-overlay", String(overlay));
+    document.body.dataset.bgType = bg.type || "gradient";
+    if (bg.type === "image" && bg.url) {
+      if (frame) frame.remove();
+      video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
+      const safeUrl = bg.url.replace(/["\\]/g, "");
+      document.body.style.backgroundImage = `linear-gradient(rgba(5,18,32,${overlay}),rgba(5,18,32,${overlay})),url("${safeUrl}")`;
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundPosition = "center";
+      return;
+    }
+    if (bg.type === "video" && bg.url) {
+      document.body.style.backgroundImage = "none";
+      const embed = getVideoEmbed(bg.url);
+      if (embed) {
+        video.pause(); video.removeAttribute("src"); video.hidden = true;
+        if (!frame) {
+          frame = document.createElement("iframe"); frame.id = "backgroundVideoFrame"; frame.className = "background-video-frame";
+          frame.allow = "autoplay; encrypted-media; picture-in-picture"; frame.setAttribute("title", "背景動画");
+          document.body.appendChild(frame);
+        }
+        if (frame.src !== embed) frame.src = embed;
+        frame.hidden = false;
+      } else {
+        if (frame) { frame.remove(); frame = null; }
+        video.hidden = false;
+        if (video.src !== bg.url) { video.src = bg.url; video.load(); }
+        video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true;
+        video.play().catch(() => console.warn("背景動画を再生できません。MP4/WebMの直接URLか、公開設定を確認してください。"));
+      }
+      return;
+    }
+    if (frame) frame.remove();
+    video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
+    document.body.style.backgroundImage = "";
+  }
   function render() {
     document.body.dataset.mode = state.mode || "opening";
     const e = state.event;
@@ -74,25 +139,10 @@
     renderPrograms();
     const news = state.news.filter(n => n.enabled && n.text).map(n => n.text);
     $("newsTrack").textContent = news.length ? news.join("　　✦　　") : "KS Festivalへようこそ！";
-    const bg = state.background || {};
-    const video = $("backgroundVideo");
-    if (bg.type === "image" && bg.url) {
-      document.body.style.backgroundImage = `linear-gradient(#06172f${Math.round((Number(bg.overlay)||0)*2.55).toString(16).padStart(2,"0")},#06172f${Math.round((Number(bg.overlay)||0)*2.55).toString(16).padStart(2,"0")}),url("${bg.url.replace(/["\\]/g,"")}")`;
-      video.hidden = true; video.pause();
-    } else if (bg.type === "video" && bg.url) {
-      video.src = bg.url; video.hidden = false; video.play().catch(()=>{}); document.body.style.backgroundImage = "";
-    } else {
-      document.body.style.backgroundImage = ""; video.hidden = true; video.pause();
-    }
+    applyBackground(state.background || {});
     updateClock();
   }
-  render();
-  window.KSFirebase.initialize().then(() => {
-    window.KSFirebase.subscribeState(remoteState => {
-      if (remoteState) state = window.KSFirebase.mergeDefaults(defaults, remoteState);
-      render();
-    }, error => console.error("KS Festival Firebase sync error:", error));
-  }).catch(error => console.error("KS Festival Firebase initialization error:", error));
-  setInterval(updateClock, 1000);
-  setInterval(renderPrograms, 30000);
+  window.addEventListener("storage", e => { if (e.key === KEY) { state = readState(); render(); } });
+  window.addEventListener("ksfestival:update", () => { state = readState(); render(); });
+  render(); setInterval(updateClock, 1000); setInterval(() => { state = readState(); renderPrograms(); }, 30000);
 })();

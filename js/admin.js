@@ -111,7 +111,21 @@
   $("saveBackgroundButton").addEventListener("click",()=>{
     state.background={type:$("backgroundType").value,url:$("backgroundUrl").value.trim(),overlay:Number($("overlayOpacity").value)};
     save("背景設定を保存しました");
+    setTimeout(() => { const frame = $("displayPreview"); if (frame) frame.contentWindow.location.reload(); }, 900);
   });
+  $("refreshPreviewButton")?.addEventListener("click", () => { const frame = $("displayPreview"); if (frame) frame.contentWindow.location.reload(); });
+  const previewFrame = $("displayPreview");
+  const previewBox = previewFrame?.parentElement;
+  function sizeDisplayPreview() {
+    if (!previewFrame || !previewBox) return;
+    const scale = previewBox.clientWidth / 1920;
+    previewFrame.style.width = "1920px";
+    previewFrame.style.height = "1080px";
+    previewFrame.style.transform = `scale(${scale})`;
+  }
+  if (previewBox && "ResizeObserver" in window) new ResizeObserver(sizeDisplayPreview).observe(previewBox);
+  window.addEventListener("resize", sizeDisplayPreview);
+  sizeDisplayPreview();
   function setConnectionMessage(message) { $("connectionMessage").textContent = message; }
   function showLogin(show) {
     $("authGate").hidden = !show;
