@@ -6,7 +6,7 @@
 window.KS_FIREBASE_CONFIG = {
   apiKey: "AIzaSyCjpHeLuG8fTwM5HjvZmsKYTlgmu4mi93M",
   authDomain: "ks-festival.firebaseapp.com",
-  databaseURL: "",
+  databaseURL: "https://ks-festival-default-rtdb.asia-southeast1.firebasedatabase.app/",
   projectId: "ks-festival",
   storageBucket: "ks-festival.firebasestorage.app",
   messagingSenderId: "247778845735",
