@@ -117,12 +117,23 @@
     $("authGate").hidden = !show;
     $("logoutButton").hidden = show;
   }
+  // 表示上の管理者IDをFirebase Authentication用メールアドレスへ変換する。
+  // Firebase Consoleには、このメールアドレスでユーザーを1件作成してください。
+  const ADMIN_LOGIN_ID = "ksadmin";
+  const ADMIN_AUTH_EMAIL = "ksadmin@ks-festival.firebaseapp.com";
+
   $("loginForm").addEventListener("submit", async event => {
     event.preventDefault();
     $("authError").textContent = "";
     $("loginButton").disabled = true;
+    const enteredId = $("loginId").value.trim().toLowerCase();
+    if (enteredId !== ADMIN_LOGIN_ID) {
+      $("authError").textContent = "管理者IDまたはパスワードが正しくありません。";
+      $("loginButton").disabled = false;
+      return;
+    }
     try {
-      await window.KSFirebase.signIn($("loginEmail").value.trim(), $("loginPassword").value);
+      await window.KSFirebase.signIn(ADMIN_AUTH_EMAIL, $("loginPassword").value);
       $("loginPassword").value = "";
     } catch (error) {
       $("authError").textContent = window.KSFirebase.errorMessage(error);
