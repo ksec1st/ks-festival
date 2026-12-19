@@ -14,18 +14,24 @@
     background: { type: "gradient", url: "", overlay: 20 }
   };
   const $ = id => document.getElementById(id);
-  let state = readState();
-  function readState() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
-      return saved ? { ...structuredClone(defaults), ...saved, event: { ...defaults.event, ...(saved.event || {}) }, background: { ...defaults.background, ...(saved.background || {}) }, programs: Array.isArray(saved.programs) ? saved.programs : defaults.programs, news: Array.isArray(saved.news) ? saved.news : defaults.news } : structuredClone(defaults);
-    } catch (_) { return structuredClone(defaults); }
+  const clone = value => JSON.parse(JSON.stringify(value));
+  let state = clone(defaults);
+  let firebaseUnsubscribe = null;
+  function mergeState(remote) {
+    if (window.KSFirebase && typeof window.KSFirebase.mergeDefaults === "function") {
+      return window.KSFirebase.mergeDefaults(defaults, remote || {});
+    }
+    return { ...clone(defaults), ...(remote || {}), event: { ...defaults.event, ...((remote || {}).event || {}) }, background: { ...defaults.background, ...((remote || {}).background || {}) }, programs: Array.isArray(remote?.programs) ? remote.programs : clone(defaults.programs), news: Array.isArray(remote?.news) ? remote.news : clone(defaults.news) };
   }
-  function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[c])); }
-  function sortedPrograms() { return [...state.programs].sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99")); }
+  function readLocalState() {
+    try { const saved = JSON.parse(localStorage.getItem(KEY)); return saved ? mergeState(saved) : clone(defaults); }
+    catch (_) { return clone(defaults); }
+  }
+  function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '\"':"&quot;", "'":"&#39;" }[c])); }
+  function sortedPrograms() { return [...(state.programs || [])].sort((a,b) => (a.time || "99:99").localeCompare(b.time || "99:99")); }
   function getNextProgram() {
-    const list = sortedPrograms();
-    const now = new Date(); const current = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+    const list = sortedPrograms(); const now = new Date();
+    const current = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
     const index = list.findIndex(p => p.time && p.time >= current);
     return { current: index >= 0 ? list[index] : (list[0] || null), index: index >= 0 ? index : 0 };
   }
@@ -33,116 +39,75 @@
     const now = new Date();
     const time = now.toLocaleTimeString("ja-JP", { hour12:false });
     const date = now.toLocaleDateString("ja-JP", { year:"numeric", month:"long", day:"numeric", weekday:"short" });
-    ["currentClock","footerClock"].forEach(id => { if ($(id)) $(id).textContent = time; });
+    if ($("currentClock")) $("currentClock").textContent = time;
+    if ($("footerClock")) $("footerClock").textContent = time;
     if ($("currentDate")) $("currentDate").textContent = date;
     updateCountdown();
   }
   function updateCountdown() {
-    const target = state.event.countdownTarget ? new Date(state.event.countdownTarget).getTime() : NaN;
+    const target = state.event?.countdownTarget ? new Date(state.event.countdownTarget).getTime() : NaN;
     let seconds = Number.isFinite(target) ? Math.max(0, Math.floor((target - Date.now()) / 1000)) : 0;
-    const days = Math.floor(seconds / 86400); seconds %= 86400;
     const hours = Math.floor(seconds / 3600); seconds %= 3600;
     const mins = Math.floor(seconds / 60); const secs = seconds % 60;
-    const value = days > 0 ? `${String(days).padStart(2,"0")}:${String(hours).padStart(2,"0")}:${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}` : `${String(hours).padStart(2,"0")}:${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
-    if ($("countdown")) $("countdown").textContent = value;
+    if ($("countdown")) $("countdown").textContent = `${String(hours).padStart(2,"0")}:${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
   }
   function renderPrograms() {
-    const list = sortedPrograms(); const { current, index } = getNextProgram();
-    const schedule = $("scheduleList"); schedule.innerHTML = "";
+    const list = sortedPrograms(); const { current } = getNextProgram();
+    const schedule = $("scheduleList"); if (!schedule) return; schedule.innerHTML = "";
     list.slice(0,6).forEach((p,i) => {
       const item = document.createElement("div"); item.className = `schedule-item${p.id === current?.id ? " is-next" : ""}`;
       item.innerHTML = `<div class="schedule-item-top"><span>PROGRAM ${String(i+1).padStart(2,"0")}</span><time>${escapeHtml(p.time || "--:--")}</time></div><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "")}</small>`;
       schedule.appendChild(item);
     });
-    if (!list.length) schedule.innerHTML = '<div class="schedule-item"><strong>プログラム未登録</strong><small>管理画面から登録してください</small></div>';
-    const next = current;
-    $("programTime").textContent = next?.time || "--:--";
-    $("programTitle").textContent = next?.title || "プログラム未登録";
-    $("programGroup").textContent = next?.group || "";
-    $("programDescription").textContent = next?.description || "次の企画をお待ちください。";
+    if (!list.length) schedule.innerHTML = '<div class="schedule-item"><strong>プログラム未登録</strong><small>管理画面から登録してください</small></div>' ;
+    $("programTime").textContent = current?.time || "--:--";
+    $("programTitle").textContent = current?.title || "プログラム未登録";
+    $("programGroup").textContent = current?.group || "";
+    $("programDescription").textContent = current?.description || "次の企画をお待ちください。";
     const ribbon = $("ribbonItems"); ribbon.innerHTML = "";
-    list.slice(0,5).forEach((p,i) => {
-      const item = document.createElement("div"); item.className = "ribbon-item";
-      item.innerHTML = `<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`;
-      ribbon.appendChild(item);
-    });
+    list.slice(0,5).forEach(p => { const item=document.createElement("div"); item.className="ribbon-item"; item.innerHTML=`<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`; ribbon.appendChild(item); });
   }
   function getVideoEmbed(url) {
-    try {
-      const u = new URL(url);
-      const host = u.hostname.replace(/^www\./, "");
-      let id = "";
-      if (host === "youtu.be") id = u.pathname.slice(1).split("/")[0];
-      if (host === "youtube.com" || host === "m.youtube.com" || host === "youtube-nocookie.com") {
-        if (u.pathname === "/watch") id = u.searchParams.get("v") || "";
-        else if (u.pathname.startsWith("/embed/")) id = u.pathname.split("/")[2] || "";
-        else if (u.pathname.startsWith("/shorts/")) id = u.pathname.split("/")[2] || "";
-      }
-      if (id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(id)}&controls=0&modestbranding=1&playsinline=1&rel=0`;
-      if (host === "vimeo.com" || host === "player.vimeo.com") {
-        const vimeoId = u.pathname.split("/").filter(Boolean).pop();
-        if (vimeoId && /^\d+$/.test(vimeoId)) return `https://player.vimeo.com/video/${vimeoId}?background=1&autoplay=1&muted=1&loop=1&title=0&byline=0&portrait=0`;
-      }
-    } catch (_) {}
-    return "";
+    try { const u=new URL(url); const host=u.hostname.replace(/^www\./,""); let id="";
+      if(host==="youtu.be") id=u.pathname.slice(1).split("/")[0];
+      if(["youtube.com","m.youtube.com","youtube-nocookie.com"].includes(host)) { if(u.pathname==="/watch") id=u.searchParams.get("v")||""; else if(u.pathname.startsWith("/embed/")||u.pathname.startsWith("/shorts/")) id=u.pathname.split("/")[2]||""; }
+      if(id) return `https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&mute=1&loop=1&playlist=${encodeURIComponent(id)}&controls=0&modestbranding=1&playsinline=1&rel=0`;
+      if(host==="vimeo.com"||host==="player.vimeo.com") { const v=u.pathname.split("/").filter(Boolean).pop(); if(v&&/^\d+$/.test(v)) return `https://player.vimeo.com/video/${v}?background=1&autoplay=1&muted=1&loop=1&title=0&byline=0&portrait=0`; }
+    } catch (_) {} return "";
   }
-  function applyBackground(bg) {
-    const video = $("backgroundVideo");
-    let frame = $("backgroundVideoFrame");
-    const overlay = Math.min(80, Math.max(0, Number(bg.overlay) || 0)) / 100;
-    document.body.style.setProperty("--background-overlay", String(overlay));
-    document.body.dataset.bgType = bg.type || "gradient";
-    if (bg.type === "image" && bg.url) {
-      if (frame) frame.remove();
-      video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
-      const safeUrl = bg.url.replace(/["\\]/g, "");
-      document.body.style.backgroundImage = `linear-gradient(rgba(5,18,32,${overlay}),rgba(5,18,32,${overlay})),url("${safeUrl}")`;
-      document.body.style.backgroundSize = "100% 100%";
-      document.body.style.backgroundPosition = "center";
-      return;
+  function applyBackground(bg={}) {
+    const video=$("backgroundVideo"); let frame=$("backgroundVideoFrame");
+    const overlay=Math.min(80,Math.max(0,Number(bg.overlay)||0))/100;
+    document.body.style.setProperty("--background-overlay",String(overlay)); document.body.dataset.bgType=bg.type||"gradient";
+    if(bg.type==="image"&&bg.url) { if(frame) frame.remove(); video.pause(); video.removeAttribute("src"); video.load(); video.hidden=true; const safe=bg.url.replace(/["\\]/g,""); document.body.style.backgroundImage=`url("${safe}")`; document.body.style.backgroundSize="cover"; document.body.style.backgroundPosition="center"; return; }
+    if(bg.type==="video"&&bg.url) { document.body.style.backgroundImage="none"; const embed=getVideoEmbed(bg.url);
+      if(embed) { video.pause(); video.removeAttribute("src"); video.hidden=true; if(!frame) { frame=document.createElement("iframe"); frame.id="backgroundVideoFrame"; frame.className="background-video-frame"; frame.allow="autoplay; encrypted-media; picture-in-picture"; frame.title="背景動画"; document.body.appendChild(frame); } if(frame.src!==embed) frame.src=embed; frame.hidden=false; }
+      else { if(frame) { frame.remove(); frame=null; } video.hidden=false; if(video.src!==bg.url) { video.src=bg.url; video.load(); } video.muted=true; video.loop=true; video.autoplay=true; video.playsInline=true; video.play().catch(()=>console.warn("背景動画を再生できません。MP4/WebMの直接URLか公開設定を確認してください。")); } return;
     }
-    if (bg.type === "video" && bg.url) {
-      document.body.style.backgroundImage = "none";
-      const embed = getVideoEmbed(bg.url);
-      if (embed) {
-        video.pause(); video.removeAttribute("src"); video.hidden = true;
-        if (!frame) {
-          frame = document.createElement("iframe"); frame.id = "backgroundVideoFrame"; frame.className = "background-video-frame";
-          frame.allow = "autoplay; encrypted-media; picture-in-picture"; frame.setAttribute("title", "背景動画");
-          document.body.appendChild(frame);
-        }
-        if (frame.src !== embed) frame.src = embed;
-        frame.hidden = false;
-      } else {
-        if (frame) { frame.remove(); frame = null; }
-        video.hidden = false;
-        if (video.src !== bg.url) { video.src = bg.url; video.load(); }
-        video.muted = true; video.loop = true; video.autoplay = true; video.playsInline = true;
-        video.play().catch(() => console.warn("背景動画を再生できません。MP4/WebMの直接URLか、公開設定を確認してください。"));
-      }
-      return;
-    }
-    if (frame) frame.remove();
-    video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
-    document.body.style.backgroundImage = "";
+    if(frame) frame.remove(); video.pause(); video.removeAttribute("src"); video.load(); video.hidden=true; document.body.style.backgroundImage="";
   }
   function render() {
-    document.body.dataset.mode = state.mode || "opening";
-    const e = state.event;
-    $("eventYear").textContent = (e.dateLabel || "2027").match(/20\d{2}/)?.[0] || "2027";
-    $("eventTitleHeader").textContent = `${e.title || "KS FESTIVAL"} — SCHOOL CULTURE FESTIVAL`;
-    $("brandSchool").textContent = (e.school || "KYOTO SHOUEI").replace(/ HIGH SCHOOL/i, "");
-    $("eventDateLabel").textContent = e.dateLabel || "SCHOOL FESTIVAL";
-    const modeLabels = { opening:"OPENING / COUNTDOWN", program:"PROGRAM / NEXT STAGE", standby:"STANDBY / PLEASE WAIT" };
-    $("modeLabel").textContent = modeLabels[state.mode] || modeLabels.opening;
-    if (state.mode === "standby") $("programDescription").textContent = e.standbyTitle || "次の企画までしばらくお待ちください。";
+    document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;
+    $("eventYear").textContent=(e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027";
+    $("eventTitleHeader").textContent=`${e.title||"KS FESTIVAL"} — SCHOOL CULTURE FESTIVAL`;
+    $("brandSchool").textContent=(e.school||"KYOTO SHOUEI").replace(/ HIGH SCHOOL/i,"");
+    $("eventDateLabel").textContent=e.dateLabel||"SCHOOL FESTIVAL";
+    const labels={opening:"OPENING / COUNTDOWN",program:"PROGRAM / NEXT STAGE",standby:"STANDBY / PLEASE WAIT"};
+    $("modeLabel").textContent=labels[state.mode]||labels.opening;
     renderPrograms();
-    const news = state.news.filter(n => n.enabled && n.text).map(n => n.text);
-    $("newsTrack").textContent = news.length ? news.join("　　✦　　") : "KS Festivalへようこそ！";
-    applyBackground(state.background || {});
-    updateClock();
+    const news=(state.news||[]).filter(n=>n.enabled&&n.text).map(n=>n.text); $("newsTrack").textContent=news.length?news.join("　　✦　　"):"KS Festivalへようこそ！";
+    applyBackground(state.background||{}); updateClock();
   }
-  window.addEventListener("storage", e => { if (e.key === KEY) { state = readState(); render(); } });
-  window.addEventListener("ksfestival:update", () => { state = readState(); render(); });
-  render(); setInterval(updateClock, 1000); setInterval(() => { state = readState(); renderPrograms(); }, 30000);
+  function setState(next) { state=mergeState(next||{}); render(); }
+  window.addEventListener("storage",e=>{ if(e.key===KEY) setState(readLocalState()); });
+  window.addEventListener("ksfestival:update",()=>setState(readLocalState()));
+  // OBS Browser Source and the admin page are separate browser contexts.
+  // Therefore the broadcast display must subscribe directly to Firebase, not localStorage.
+  if(window.KSFirebase&&typeof window.KSFirebase.initialize==="function") {
+    window.KSFirebase.initialize().then(()=>{
+      firebaseUnsubscribe=window.KSFirebase.subscribeState(remote=>{ if(remote) setState(remote); else setState(readLocalState()); },err=>console.error("KS Festival display Firebase sync error:",err));
+    }).catch(err=>{ console.error("KS Festival display Firebase initialization error:",err); setState(readLocalState()); });
+  } else { console.error("KS Festival Firebase adapter is missing."); setState(readLocalState()); }
+  setState(readLocalState());
+  setInterval(updateClock,1000);
 })();
