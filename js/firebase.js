@@ -36,22 +36,39 @@
   function signOut() { return auth ? auth.signOut() : Promise.resolve(); }
   function onAuthChanged(callback) { if (!auth) throw new Error("Firebase Authが初期化されていません。"); return auth.onAuthStateChanged(callback); }
   function currentUser() { return auth ? auth.currentUser : null; }
+  function toList(value) {
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") {
+      return Object.keys(value)
+        .filter(key => /^\d+$/.test(key))
+        .sort((a, b) => Number(a) - Number(b))
+        .map(key => value[key]);
+    }
+    return [];
+  }
   function mergeDefaults(base, remote) {
+    // RTDBの保存形式や旧バージョンによっては、数値キーのオブジェクトで
+    // 配列が返る場合がある。配列に正規化してから表示側へ渡す。
+    const source = remote && typeof remote === "object" ? remote : {};
+    const payload = source.state && typeof source.state === "object" ? source.state : source;
+    const remoteSlideshow = payload.slideshow && typeof payload.slideshow === "object"
+      ? payload.slideshow
+      : (payload.settings?.slideshow && typeof payload.settings.slideshow === "object" ? payload.settings.slideshow : {});
+    const mainImages = toList(remoteSlideshow.mainImages ?? remoteSlideshow.main ?? remoteSlideshow.images);
+    const logoImages = toList(remoteSlideshow.logoImages ?? remoteSlideshow.logo ?? remoteSlideshow.brandImages);
     return {
-      ...JSON.parse(JSON.stringify(base)), ...remote,
-      event: { ...base.event, ...(remote.event || {}) },
-      background: { ...base.background, ...(remote.background || {}) },
-      // PHASE 6: slideshowは部分保存・旧データでも既定値を保持する。
-      // remote.slideshow全体でbaseを上書きするとlogoImagesが欠落する場合がある。
+      ...JSON.parse(JSON.stringify(base)), ...payload,
+      event: { ...base.event, ...(payload.event || {}) },
+      background: { ...base.background, ...(payload.background || {}) },
       slideshow: {
         ...base.slideshow,
-        ...(remote.slideshow || {}),
-        mainImages: Array.isArray(remote.slideshow?.mainImages) ? remote.slideshow.mainImages : [...(base.slideshow?.mainImages || [])],
-        logoImages: Array.isArray(remote.slideshow?.logoImages) ? remote.slideshow.logoImages : [...(base.slideshow?.logoImages || [])],
-        interval: Math.min(60, Math.max(2, Number(remote.slideshow?.interval) || Number(base.slideshow?.interval) || 8))
+        ...remoteSlideshow,
+        mainImages,
+        logoImages,
+        interval: Math.min(60, Math.max(2, Number(remoteSlideshow.interval) || Number(base.slideshow?.interval) || 8))
       },
-      programs: Array.isArray(remote.programs) ? remote.programs : [],
-      news: Array.isArray(remote.news) ? remote.news : []
+      programs: Array.isArray(payload.programs) ? payload.programs : toList(payload.programs),
+      news: Array.isArray(payload.news) ? payload.news : toList(payload.news)
     };
   }
   function errorMessage(error) {

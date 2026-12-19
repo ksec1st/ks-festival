@@ -108,6 +108,15 @@
       return url.href;
     } catch (_) { return ""; }
   }
+  function slideshowUrls(value) {
+    // Firebase RTDBが数値キーのオブジェクトとして返した場合も配列として扱う。
+    if (Array.isArray(value)) return value;
+    if (value && typeof value === "object") {
+      return Object.keys(value).filter(key => /^\d+$/.test(key))
+        .sort((a, b) => Number(a) - Number(b)).map(key => value[key]);
+    }
+    return [];
+  }
   function setSlideshow(kind, urls, seconds) {
     const root = $(kind === "main" ? "mainSlideshow" : "logoSlideshow");
     if (!root) return;
@@ -116,13 +125,13 @@
     if (slideTimers[kind]) clearInterval(slideTimers[kind]);
     slideTimers[kind] = null;
     slideIndexes[kind] = 0;
-    const list = [...new Set((Array.isArray(urls) ? urls : []).map(normalizeImageUrl).filter(Boolean))];
+    const list = [...new Set(slideshowUrls(urls).map(normalizeImageUrl).filter(Boolean))];
     root.classList.toggle("has-slides", list.length > 0);
     if (kind === "main" && root.parentElement) root.parentElement.classList.toggle("slideshow-active", list.length > 0);
     root.dataset.slideCount = String(list.length);
     if (!list.length) {
       images.forEach(img => { img.onload = null; img.onerror = null; img.removeAttribute("src"); img.classList.remove("is-visible"); });
-      if (kind === "logo") console.info("KS Festival: ロゴ画像が未登録です。管理画面の『※2 右上ロゴエリア』に画像URLを登録して保存してください。");
+      if (kind === "logo") console.warn("KS Festival: ロゴ画像URLを取得できません。受信したslideshow.logoImages:", urls, "正規化後:", list);
       return;
     }
     let active = -1;
@@ -167,8 +176,11 @@
     const news=(state.news||[]).filter(n=>n.enabled&&n.text).map(n=>n.text); setText("newsTrack", news.length?news.join("　　✦　　"):"KS Festivalへようこそ！");
     applyBackground(state.background||{});
     const slideshow = state.slideshow || defaults.slideshow;
-    setSlideshow("main", slideshow.mainImages, slideshow.interval);
-    setSlideshow("logo", slideshow.logoImages, slideshow.interval);
+    const mainUrls = slideshow.mainImages ?? slideshow.main ?? slideshow.images;
+    const logoUrls = slideshow.logoImages ?? slideshow.logo ?? slideshow.brandImages;
+    console.debug("KS Festival slideshow data:", { mainImages: mainUrls, logoImages: logoUrls, interval: slideshow.interval });
+    setSlideshow("main", mainUrls, slideshow.interval);
+    setSlideshow("logo", logoUrls, slideshow.interval);
     updateClock();
   }
   function setState(next) { state=mergeState(next||{}); render(); }
