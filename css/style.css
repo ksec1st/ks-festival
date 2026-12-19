@@ -57,23 +57,22 @@ html, body.display-page { width:100%; height:100%; min-width:0; min-height:0; ma
 .broadcast-shell { z-index:1; }
 @media (max-width:620px) { html, body.display-page { overflow:hidden; } .broadcast-shell { width:100vw; height:100vh; min-height:0; margin:0; } }
 
-/* PHASE 4.1: Let the selected background image/video remain visible */
+
+/* PHASE 5: Safe margins on all four sides for OBS broadcast canvas */
+html, body.display-page { width:100%; height:100%; min-width:0; min-height:0; overflow:hidden; }
+.display-page { background-size:cover; background-position:center; }
 .broadcast-shell {
-  background: transparent !important;
-  box-shadow: none !important;
+  width:calc(100vw - 6vw);
+  height:calc(100vh - 8vh);
+  margin:4vh 3vw;
+  border:1px solid rgba(160,205,225,.62);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 14px 48px rgba(2,12,25,.32);
 }
-.broadcast-header {
-  background: linear-gradient(105deg, rgba(32,54,75,.78), rgba(41,70,94,.72) 65%, rgba(32,57,79,.78)) !important;
-}
-.main-layout {
-  background: rgba(20,40,60,.42) !important;
-}
-.feature-panel {
-  background: linear-gradient(150deg, rgba(32,54,74,.76), rgba(23,43,64,.78)) !important;
-}
-.program-ribbon {
-  background: rgba(26,46,66,.78) !important;
-}
-.broadcast-footer {
-  background: rgba(32,54,74,.78) !important;
-}
+.background-video { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:0; opacity:1; }
+.background-video-frame { position:fixed; inset:0; width:100%; height:100%; border:0; z-index:0; pointer-events:none; }
+.display-page::after { content:""; position:fixed; inset:0; z-index:0; pointer-events:none; background:rgba(3,15,29,var(--background-overlay,0)); }
+.broadcast-shell { position:relative; z-index:1; }
+@media (max-width:900px) { .broadcast-shell { width:calc(100vw - 4vw); height:calc(100vh - 4vh); margin:2vh 2vw; } }
+@media (max-width:620px) { html, body.display-page { overflow:hidden; } .broadcast-shell { width:calc(100vw - 4vw); height:calc(100vh - 4vh); min-height:0; margin:2vh 2vw; border-radius:12px; } }
