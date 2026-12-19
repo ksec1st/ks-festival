@@ -6,7 +6,8 @@
     event: { title: "CULTURE FESTIVAL", school: "KYOTO SHOUEI HIGH SCHOOL", dateLabel: "2027 — SCHOOL FESTIVAL", countdownTarget: "", standbyTitle: "COMING UP NEXT" },
     programs: [{ id: "sample-1", title: "軽音楽部 LIVE", group: "軽音楽部", time: "10:30", description: "最高のステージをお楽しみください。" }, { id: "sample-2", title: "ダンスパフォーマンス", group: "ダンス部", time: "11:15", description: "エネルギッシュなパフォーマンスをお届けします。" }],
     news: [{ id: "sample-news", text: "KS Festivalへようこそ！本日はご来場ありがとうございます。", enabled: true }],
-    background: { type: "gradient", url: "", overlay: 20 }
+    background: { type: "gradient", url: "", overlay: 20 },
+    slideshow: { mainImages: [], logoImages: [], interval: 8 }
   };
   const $ = id => document.getElementById(id);
   let state = structuredClone(defaults);
@@ -49,6 +50,11 @@
     $("backgroundUrl").value=state.background.url||"";
     $("overlayOpacity").value=state.background.overlay??20;
     $("overlayValue").textContent=`${$("overlayOpacity").value}%`;
+    const slides = state.slideshow || defaults.slideshow;
+    $("mainSlideshowUrls").value = (slides.mainImages || []).join("\n");
+    $("logoSlideshowUrls").value = (slides.logoImages || []).join("\n");
+    $("slideshowInterval").value = Math.min(60, Math.max(2, Number(slides.interval) || 8));
+    $("slideshowIntervalValue").textContent = `${$("slideshowInterval").value}秒`;
     renderPrograms(); renderNews();
   }
   function renderPrograms() {
@@ -111,21 +117,18 @@
   $("saveBackgroundButton").addEventListener("click",()=>{
     state.background={type:$("backgroundType").value,url:$("backgroundUrl").value.trim(),overlay:Number($("overlayOpacity").value)};
     save("背景設定を保存しました");
-    setTimeout(() => { const frame = $("displayPreview"); if (frame) frame.contentWindow.location.reload(); }, 900);
   });
-  $("refreshPreviewButton")?.addEventListener("click", () => { const frame = $("displayPreview"); if (frame) frame.contentWindow.location.reload(); });
-  const previewFrame = $("displayPreview");
-  const previewBox = previewFrame?.parentElement;
-  function sizeDisplayPreview() {
-    if (!previewFrame || !previewBox) return;
-    const scale = previewBox.clientWidth / 1920;
-    previewFrame.style.width = "1920px";
-    previewFrame.style.height = "1080px";
-    previewFrame.style.transform = `scale(${scale})`;
-  }
-  if (previewBox && "ResizeObserver" in window) new ResizeObserver(sizeDisplayPreview).observe(previewBox);
-  window.addEventListener("resize", sizeDisplayPreview);
-  sizeDisplayPreview();
+  $("slideshowInterval").addEventListener("input", () => { $("slideshowIntervalValue").textContent = `${$("slideshowInterval").value}秒`; });
+  $("saveSlideshowButton").addEventListener("click", () => {
+    const parseUrls = value => value.split(/\r?\n/).map(url => url.trim()).filter(Boolean).filter(url => {
+      try { const parsed = new URL(url); return parsed.protocol === "https:" || parsed.protocol === "http:"; }
+      catch (_) { return false; }
+    });
+    const mainImages = parseUrls($("mainSlideshowUrls").value);
+    const logoImages = parseUrls($("logoSlideshowUrls").value);
+    state.slideshow = { mainImages, logoImages, interval: Number($("slideshowInterval").value) || 8 };
+    save("画像スライドショー設定を保存しました");
+  });
   function setConnectionMessage(message) { $("connectionMessage").textContent = message; }
   function showLogin(show) {
     $("authGate").hidden = !show;

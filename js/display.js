@@ -11,7 +11,8 @@
       { id: "sample-4", title: "有志ステージ", group: "有志企画", time: "13:30", description: "ぜひ最後までお楽しみください。" }
     ],
     news: [{ id: "sample-news", text: "KS Festivalへようこそ！本日はご来場ありがとうございます。", enabled: true }],
-    background: { type: "gradient", url: "", overlay: 20 }
+    background: { type: "gradient", url: "", overlay: 20 },
+    slideshow: { mainImages: [], logoImages: [], interval: 8 }
   };
   const $ = id => document.getElementById(id);
   const clone = value => JSON.parse(JSON.stringify(value));
@@ -86,6 +87,30 @@
     }
     if(frame) frame.remove(); video.pause(); video.removeAttribute("src"); video.load(); video.hidden=true; document.body.style.backgroundImage="";
   }
+  const slideTimers = { main: null, logo: null };
+  const slideIndexes = { main: 0, logo: 0 };
+  function setSlideshow(kind, urls, seconds) {
+    const root = $(kind === "main" ? "mainSlideshow" : "logoSlideshow");
+    if (!root) return;
+    const images = [...root.querySelectorAll("img")];
+    if (slideTimers[kind]) clearInterval(slideTimers[kind]);
+    slideTimers[kind] = null;
+    slideIndexes[kind] = 0;
+    const list = (Array.isArray(urls) ? urls : []).filter(url => typeof url === "string" && /^https?:\/\//i.test(url));
+    root.classList.toggle("has-slides", list.length > 0);
+    if (kind === "main" && root.parentElement) root.parentElement.classList.toggle("slideshow-active", list.length > 0);
+    if (!list.length) { images.forEach(img => { img.removeAttribute("src"); img.classList.remove("is-visible"); }); return; }
+    let active = 0;
+    const show = index => {
+      const next = 1 - active;
+      images[next].onload = () => { images[next].classList.add("is-visible"); images[active].classList.remove("is-visible"); active = next; };
+      images[next].onerror = () => { images[next].classList.remove("is-visible"); };
+      images[next].src = list[index];
+      if (images[next].complete && images[next].naturalWidth) { images[next].classList.add("is-visible"); images[active].classList.remove("is-visible"); active = next; }
+    };
+    show(0);
+    if (list.length > 1) slideTimers[kind] = setInterval(() => { slideIndexes[kind] = (slideIndexes[kind] + 1) % list.length; show(slideIndexes[kind]); }, Math.max(2, Number(seconds) || 8) * 1000);
+  }
   function render() {
     document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;
     $("eventYear").textContent=(e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027";
@@ -96,7 +121,11 @@
     $("modeLabel").textContent=labels[state.mode]||labels.opening;
     renderPrograms();
     const news=(state.news||[]).filter(n=>n.enabled&&n.text).map(n=>n.text); $("newsTrack").textContent=news.length?news.join("　　✦　　"):"KS Festivalへようこそ！";
-    applyBackground(state.background||{}); updateClock();
+    applyBackground(state.background||{});
+    const slideshow = state.slideshow || defaults.slideshow;
+    setSlideshow("main", slideshow.mainImages, slideshow.interval);
+    setSlideshow("logo", slideshow.logoImages, slideshow.interval);
+    updateClock();
   }
   function setState(next) { state=mergeState(next||{}); render(); }
   window.addEventListener("storage",e=>{ if(e.key===KEY) setState(readLocalState()); });
