@@ -66,13 +66,20 @@
       <div class="appearance-grid">
         <article class="panel"><div class="panel-heading"><div><span class="panel-kicker">BACKGROUND</span><h3>背景設定</h3></div></div>
           <label>背景タイプ<select id="backgroundType"><option value="gradient">Festival Gradient</option><option value="image">画像URL</option><option value="video">動画URL</option></select></label>
-          <label>画像 / 動画 URL<input id="backgroundUrl" type="url" placeholder="https://example.com/background.mp4"></label>
-          <small class="url-hint">動画：MP4 / WebM の直接URL、YouTube共有URL、Vimeo URLに対応。画像：公開HTTPS URL。</small>
+          <label>画像 / 動画 URL<input id="backgroundUrl" type="url" placeholder="https://example.com/background.jpg"></label>
           <label>背景の暗さ <output id="overlayValue">20%</output><input id="overlayOpacity" type="range" min="0" max="80" value="20"></label>
           <button class="primary-button" id="saveBackgroundButton">背景設定を保存 <span>→</span></button>
           <p class="help-text">画像・動画URLはHTTPSの公開URLを指定してください。ローカルファイルのアップロード機能は後続フェーズで対応予定です。</p>
         </article>
-        <article class="panel"><div class="panel-heading"><div><span class="panel-kicker">LIVE PREVIEW</span><h3>プレビュー</h3></div></div><div class="live-preview-frame"><iframe id="displayPreview" title="待機画面ライブプレビュー" src="./index.html?preview=1" loading="lazy"></iframe></div><div class="preview-actions"><span>1920 × 1080 / LIVE DISPLAY</span><button type="button" class="secondary-button" id="refreshPreviewButton">プレビューを更新</button></div></article>
+        <article class="panel slideshow-settings-panel">
+          <div class="panel-heading"><div><span class="panel-kicker">IMAGE SLIDESHOW</span><h3>画像スライドショー設定</h3></div></div>
+          <label>※1 メインエリアの画像URL（1行に1つ）<textarea id="mainSlideshowUrls" rows="5" placeholder="https://example.com/image-01.jpg&#10;https://example.com/image-02.jpg"></textarea></label>
+          <label>※2 右上ロゴエリアの画像URL（1行に1つ）<textarea id="logoSlideshowUrls" rows="4" placeholder="https://example.com/logo-01.png&#10;https://example.com/logo-02.png"></textarea></label>
+          <label>共通スライド時間 <output id="slideshowIntervalValue">8秒</output><input id="slideshowInterval" type="range" min="2" max="60" step="1" value="8"></label>
+          <p class="help-text">画像URLはHTTPSの公開URLを指定してください。スライド時間は※1・※2の両方に共通で適用されます。画像は入力順に繰り返し表示されます。</p>
+          <button class="primary-button" id="saveSlideshowButton">スライドショー設定を保存 <span>→</span></button>
+        </article>
+        <article class="panel"><div class="panel-heading"><div><span class="panel-kicker">LIVE PREVIEW</span><h3>プレビュー</h3></div></div><div class="mini-preview"><div class="mini-preview-glow"></div><span>KS</span><b>FESTIVAL</b><small>MAKE MEMORIES TOGETHER</small></div><div class="palette"><span style="--swatch:#6e42b8"></span><span style="--swatch:#e95b9a"></span><span style="--swatch:#f5c66b"></span><span style="--swatch:#25143e"></span><small>PURPLE / PINK / GOLD</small></div></article>
       </div>
     </section>
     <footer class="admin-footer"><span>KS FESTIVAL CONTROL CENTER</span><span>DESIGNED FOR THE BIG DAY ✦</span></footer>
