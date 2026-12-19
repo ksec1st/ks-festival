@@ -83,12 +83,12 @@
   <section class="auth-gate" id="authGate" hidden>
     <form class="auth-card" id="loginForm">
       <div class="auth-mark">KS</div><span class="panel-kicker">KS FESTIVAL / ADMIN ACCESS</span>
-      <h2>管理者ログイン</h2><p>Firebase Authenticationで管理者アカウントにログインしてください。</p>
-      <label>メールアドレス<input id="loginEmail" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+      <h2>管理者ログイン</h2><p>管理者IDとパスワードを入力してください。</p>
+      <label>管理者ID<input id="loginId" type="text" autocomplete="username" required placeholder="ksadmin" value="ksadmin" spellcheck="false" autocapitalize="none"></label>
       <label>パスワード<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="パスワード"></label>
       <button class="primary-button" id="loginButton" type="submit">ログイン <span>→</span></button>
       <div class="auth-error" id="authError" role="alert"></div>
-      <small>Firebase設定が未入力の場合は js/firebase-config.js を設定してください。</small>
+      <small>管理者ID：ksadmin</small>
     </form>
   </section>
   <div class="toast" id="toast"></div>
