@@ -97,7 +97,7 @@
       video.pause(); video.removeAttribute("src"); video.load(); video.hidden = true;
       const safeUrl = bg.url.replace(/["\\]/g, "");
       document.body.style.backgroundImage = `linear-gradient(rgba(5,18,32,${overlay}),rgba(5,18,32,${overlay})),url("${safeUrl}")`;
-      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundSize = "100% 100%";
       document.body.style.backgroundPosition = "center";
       return;
     }
