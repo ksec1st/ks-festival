@@ -38,5 +38,8 @@ body{background:#f0f6fa;color:#203448}
 .toast{background:#24465e;border-radius:9px}
 @media(max-width:760px){.nav-item{border-radius:8px}}
 
-/* Firebase admin authentication gate */
-.auth-gate{position:fixed;inset:0;z-index:100;background:#142b3dcc;backdrop-filter:blur(8px);display:grid;place-items:center;padding:20px}.auth-gate[hidden]{display:none}.auth-card{width:min(420px,100%);background:#fff;border:1px solid #dcebf2;border-radius:18px;padding:34px;box-shadow:0 25px 90px #102a3d55}.auth-mark{width:48px;height:48px;border-radius:14px;background:#e8f5fa;color:#4e91ad;display:grid;place-items:center;font-weight:900;margin-bottom:20px}.auth-card h2{font-size:22px;margin:8px 0}.auth-card p,.auth-card>small{font-size:10px;line-height:1.8;color:#8da0ad}.auth-card label{display:block;font-size:10px;font-weight:700;color:#647f8e;margin:17px 0}.auth-card input{display:block;width:100%;margin-top:7px;padding:12px;border:1px solid #dce9ef;border-radius:8px;background:#fbfdfe;font-size:12px}.auth-card .primary-button{width:100%;margin-top:8px}.auth-error{min-height:20px;color:#c05f70;font-size:10px;margin:10px 0}.auth-card>small{display:block;margin-top:12px}
+.url-hint{display:block;margin-top:-8px;color:#8198aa;font-size:9px;line-height:1.7}
+.live-preview-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid #c8dce8;border-radius:8px;background:#071a2b}
+.live-preview-frame iframe{display:block;position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;background:#071a2b;transform-origin:top left}
+.preview-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;color:#8198aa;font:8px "DM Mono",monospace;letter-spacing:.08em}
+.preview-actions .secondary-button{white-space:nowrap}
