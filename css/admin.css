@@ -43,3 +43,11 @@ body{background:#f0f6fa;color:#203448}
 
 /* PHASE 6 slideshow controls */
 .slideshow-settings-panel label{display:block;font-size:10px;font-weight:700;color:#75677f;margin:18px 0}.slideshow-settings-panel textarea{display:block;width:100%;margin-top:8px;padding:11px 12px;min-height:90px;border:1px solid #dce9f0;border-radius:5px;background:#fcfbfd;color:#33283e;font-size:11px;line-height:1.6;resize:vertical}.slideshow-settings-panel textarea:focus{outline:none;border-color:#54b9e1}.slideshow-settings-panel input[type=range]{display:block;width:100%;margin-top:12px;accent-color:#168fc4}.slideshow-settings-panel output{float:right;color:#168fc4}
+
+/* PHASE 8: additional program information field */
+.editor-dialog textarea { min-height:72px; line-height:1.6; }
+
+.program-ribbon-settings { margin-bottom:16px; }
+.program-ribbon-settings label { display:block; margin:16px 0 8px; font-size:10px; font-weight:700; color:#74677e; }
+.program-ribbon-settings input[type=range] { display:block; width:100%; margin-top:12px; accent-color:#168fc4; }
+.program-ribbon-settings output { float:right; color:#168fc4; }
