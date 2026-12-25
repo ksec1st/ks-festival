@@ -5,15 +5,14 @@
     mode: "opening",
     event: { title: "CULTURE FESTIVAL", school: "KYOTO SHOUEI HIGH SCHOOL", dateLabel: "2027 / SCHOOL FESTIVAL", countdownTarget: "", standbyTitle: "COMING UP NEXT" },
     programs: [
-      { id: "sample-1", title: "軽音楽部 LIVE", group: "軽音楽部", time: "10:30", description: "最高のステージをお楽しみください。", detail: "出演：軽音楽部メンバー" },
-      { id: "sample-2", title: "ダンスパフォーマンス", group: "ダンス部", time: "11:15", description: "エネルギッシュなパフォーマンスをお届けします。", detail: "出演：ダンス部メンバー" },
-      { id: "sample-3", title: "吹奏楽部 演奏会", group: "吹奏楽部", time: "12:00", description: "心を込めた演奏をお届けします。", detail: "出演：吹奏楽部" },
-      { id: "sample-4", title: "有志ステージ", group: "有志企画", time: "13:30", description: "ぜひ最後までお楽しみください。", detail: "出演：有志メンバー" }
+      { id: "sample-1", title: "軽音楽部 LIVE", group: "軽音楽部", time: "10:30", description: "最高のステージをお楽しみください。" },
+      { id: "sample-2", title: "ダンスパフォーマンス", group: "ダンス部", time: "11:15", description: "エネルギッシュなパフォーマンスをお届けします。" },
+      { id: "sample-3", title: "吹奏楽部 演奏会", group: "吹奏楽部", time: "12:00", description: "心を込めた演奏をお届けします。" },
+      { id: "sample-4", title: "有志ステージ", group: "有志企画", time: "13:30", description: "ぜひ最後までお楽しみください。" }
     ],
     news: [{ id: "sample-news", text: "KS Festivalへようこそ！本日はご来場ありがとうございます。", enabled: true }],
     background: { type: "gradient", url: "", overlay: 20 },
-    slideshow: { mainImages: [], logoImages: [], interval: 8 },
-    ribbonSettings: { cycleDuration: 56 }
+    slideshow: { mainImages: [], logoImages: [], interval: 8 }
   };
   const $ = id => document.getElementById(id);
   // Slideshow版ではロゴ文字要素など一部DOMを画像エリアに置き換えているため、
@@ -22,8 +21,9 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   let state = clone(defaults);
   let firebaseUnsubscribe = null;
-  let ribbonProgramTimer = null;
-  let ribbonProgramIndex = 0;
+  let ribbonPhaseTimer = null;
+  let ribbonDetailIndex = 0;
+  let ribbonCycleToken = 0;
   function mergeState(remote) {
     if (window.KSFirebase && typeof window.KSFirebase.mergeDefaults === "function") {
       return window.KSFirebase.mergeDefaults(defaults, remote || {});
@@ -63,73 +63,89 @@
   }
   function renderPrograms() {
     const list = orderedPrograms(); const { current } = getNextProgram();
-    const schedule = $("scheduleList");
-    if (schedule) {
-      schedule.innerHTML = "";
-      list.slice(0,6).forEach((p,i) => {
-        const item = document.createElement("div"); item.className = `schedule-item${p.id === current?.id ? " is-next" : ""}`;
-        item.innerHTML = `<div class="schedule-item-top"><span>PROGRAM ${String(i+1).padStart(2,"0")}</span><time>${escapeHtml(p.time || "--:--")}</time></div><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "")}</small>`;
-        schedule.appendChild(item);
-      });
-      if (!list.length) schedule.innerHTML = '<div class="schedule-item"><strong>プログラム未登録</strong><small>管理画面から登録してください</small></div>';
-    }
+    const schedule = $("scheduleList"); if (!schedule) return; schedule.innerHTML = "";
+    list.slice(0,6).forEach((p,i) => {
+      const item = document.createElement("div"); item.className = `schedule-item${p.id === current?.id ? " is-next" : ""}`;
+      item.innerHTML = `<div class="schedule-item-top"><span>PROGRAM ${String(i+1).padStart(2,"0")}</span><time>${escapeHtml(p.time || "--:--")}</time></div><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "")}</small>`;
+      schedule.appendChild(item);
+    });
+    if (!list.length) schedule.innerHTML = '<div class="schedule-item"><strong>プログラム未登録</strong><small>管理画面から登録してください</small></div>' ;
     setText("programTime", current?.time || "--:--");
     setText("programTitle", current?.title || "プログラム未登録");
     setText("programGroup", current?.group || "");
     setText("programDescription", current?.description || "次の企画をお待ちください。");
-
-    // 左側のKS PROGRAM LINEUP欄を各プログラム名に切り替え、
-    // 右側の帯には同じプログラムの出演者・出店内容などの詳細だけを流す。
     const ribbon = $("ribbonItems");
-    const label = $("ribbonLabel");
-    if (!ribbon || !label) return;
-    if (ribbonProgramTimer) { clearInterval(ribbonProgramTimer); ribbonProgramTimer = null; }
+    const ribbonLabel = document.querySelector(".ribbon-label");
+    if (!ribbon || !ribbonLabel) return;
+    if (ribbonPhaseTimer) { clearTimeout(ribbonPhaseTimer); ribbonPhaseTimer = null; }
+    ribbonCycleToken++;
+    const cycleToken = ribbonCycleToken;
+    ribbonDetailIndex = 0;
     ribbon.innerHTML = "";
-    ribbon.classList.remove("is-scrolling", "is-detail-ticker");
-    if (!list.length) {
-      setText("ribbonProgramTime", "--:--");
-      setText("ribbonProgramTitle", "PROGRAM");
-      ribbon.innerHTML = '<div class="ribbon-empty">プログラム未登録</div>';
-      return;
-    }
+    ribbon.classList.remove("is-scrolling", "is-detail-mode");
+    ribbonLabel.classList.remove("is-detail-label");
+    ribbonLabel.innerHTML = '<b>KS</b><span>PROGRAM<br>LINEUP</span>';
 
-    const titleEl = $("ribbonProgramTitle");
-    const timeEl = $("ribbonProgramTime");
-    const showRibbonProgram = (index) => {
-      const p = list[index % list.length];
-      const detail = String(p.detail || p.spotlight || p.description || "詳細情報は管理画面から設定できます").trim();
-      if (titleEl) titleEl.textContent = p.title || "プログラム未登録";
-      if (timeEl) timeEl.textContent = p.time || "--:--";
-      ribbon.innerHTML = "";
-      const viewport = document.createElement("div");
-      viewport.className = "ribbon-detail-viewport";
-      viewport.title = detail;
-      const track = document.createElement("div");
-      track.className = "ribbon-detail-track ribbon-detail-track-wide";
-      const first = document.createElement("span");
-      first.textContent = detail;
-      const second = document.createElement("span");
-      second.textContent = detail;
-      second.setAttribute("aria-hidden", "true");
-      track.append(first, second);
-      viewport.appendChild(track);
-      ribbon.appendChild(viewport);
-      ribbon.classList.add("is-detail-ticker");
-      ribbon.dataset.programId = p.id || String(index);
-      ribbon.setAttribute("aria-label", `${p.title || "プログラム"}：${detail}`);
+    const makeRibbonItem = p => {
+      const item = document.createElement("div");
+      item.className = "ribbon-item";
+      item.innerHTML = `<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`;
+      return item;
     };
-
-    ribbonProgramIndex = ribbonProgramIndex % list.length;
-    showRibbonProgram(ribbonProgramIndex);
-    if (list.length > 1) {
-      // 詳細テキストが一巡するテンポで次のプログラムへ自動切り替え。
-      const rotateMs = Math.max(12000, Number(state.ribbonSettings?.detailInterval) || 22000);
-      ribbonProgramTimer = setInterval(() => {
-        ribbonProgramIndex = (ribbonProgramIndex + 1) % list.length;
-        showRibbonProgram(ribbonProgramIndex);
-      }, rotateMs);
+    const showDetail = index => {
+      if (cycleToken !== ribbonCycleToken || !list.length) return;
+      const p = list[index];
+      ribbon.classList.remove("is-scrolling");
+      ribbon.classList.add("is-detail-mode");
+      ribbonLabel.classList.add("is-detail-label");
+      ribbonLabel.innerHTML = `<b>KS</b><div class="ribbon-current-program"><time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title || "プログラム")}</strong></div>`;
+      const detail = (p.description || "").trim() || "詳細情報は管理画面から設定できます。";
+      const ticker = document.createElement("div");
+      ticker.className = "ribbon-detail-window";
+      const track = document.createElement("div");
+      track.className = "ribbon-detail-track";
+      track.innerHTML = `<span>${escapeHtml(detail)}</span><span aria-hidden="true">${escapeHtml(detail)}</span>`;
+      ticker.appendChild(track);
+      ribbon.replaceChildren(ticker);
+      const duration = Math.max(12, Math.min(32, detail.length * 0.42));
+      track.style.setProperty("--detail-duration", `${duration}s`);
+      const dwell = Math.max(10000, Math.min(18000, detail.length * 420));
+      ribbonPhaseTimer = setTimeout(() => {
+        if (cycleToken !== ribbonCycleToken) return;
+        const next = index + 1;
+        if (next < list.length) showDetail(next);
+        else renderRibbonLineup(list, cycleToken);
+      }, dwell);
+    };
+    const renderRibbonLineup = (programs, token) => {
+      if (token !== ribbonCycleToken) return;
+      ribbon.classList.remove("is-detail-mode", "is-scrolling");
+      ribbonLabel.classList.remove("is-detail-label");
+      ribbonLabel.innerHTML = '<b>KS</b><span>PROGRAM<br>LINEUP</span>';
+      ribbon.innerHTML = "";
+      if (programs.length > 5) {
+        const track = document.createElement("div");
+        track.className = "ribbon-track";
+        programs.forEach(p => track.appendChild(makeRibbonItem(p)));
+        programs.forEach(p => { const clone = makeRibbonItem(p); clone.setAttribute("aria-hidden", "true"); track.appendChild(clone); });
+        const duration = Math.max(32, Math.min(90, programs.length * 7));
+        track.style.setProperty("--ribbon-duration", `${duration}s`);
+        track.addEventListener("animationend", () => {
+          if (token !== ribbonCycleToken) return;
+          showDetail(0);
+        }, { once: true });
+        ribbon.appendChild(track);
+        ribbon.classList.add("is-scrolling");
+      } else {
+        programs.forEach(p => ribbon.appendChild(makeRibbonItem(p)));
+        ribbonPhaseTimer = setTimeout(() => showDetail(0), 12000);
+      }
+    };
+    if (!list.length) {
+      ribbon.innerHTML = '<div class="ribbon-item"><strong>プログラム未登録</strong></div>';
+    } else {
+      renderRibbonLineup(list, cycleToken);
     }
-
   }
   function getVideoEmbed(url) {
     try { const u=new URL(url); const host=u.hostname.replace(/^www\./,""); let id="";
@@ -285,8 +301,7 @@
   function render() {
     document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;
     setText("eventYear", (e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027");
-    setText("eventTitleHeader", e.title || "イベントタイトル未設定");
-    setText("eventSchoolHeader", e.school || "学校名未設定");
+    setText("eventTitleHeader", `${e.title||"KS FESTIVAL"} — SCHOOL CULTURE FESTIVAL`);
     // PHASE 6では校名テキストをロゴスライドショーに置き換えているため、要素がなくても続行する。
     setText("brandSchool", (e.school||"KYOTO SHOUEI").replace(/ HIGH SCHOOL/i,""));
     setText("eventDateLabel", e.dateLabel||"SCHOOL FESTIVAL");
