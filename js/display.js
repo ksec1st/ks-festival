@@ -22,6 +22,8 @@
   const clone = value => JSON.parse(JSON.stringify(value));
   let state = clone(defaults);
   let firebaseUnsubscribe = null;
+  let ribbonProgramTimer = null;
+  let ribbonProgramIndex = 0;
   function mergeState(remote) {
     if (window.KSFirebase && typeof window.KSFirebase.mergeDefaults === "function") {
       return window.KSFirebase.mergeDefaults(defaults, remote || {});
@@ -59,7 +61,6 @@
     const mins = Math.floor(seconds / 60); const secs = seconds % 60;
     if ($("countdown")) $("countdown").textContent = `${String(hours).padStart(2,"0")}:${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
   }
-  let ribbonDetailTimer = null;
   function renderPrograms() {
     const list = orderedPrograms(); const { current } = getNextProgram();
     const schedule = $("scheduleList");
@@ -77,33 +78,58 @@
     setText("programGroup", current?.group || "");
     setText("programDescription", current?.description || "次の企画をお待ちください。");
 
-    // 下部PROGRAM LINEUPは従来のカード構成を維持し、各カード内で詳細だけを
-    // 横方向にゆっくり流す。6件以上の場合はカード列全体も左へ連続スクロール。
-    const ribbon = $("ribbonItems"); if (!ribbon) return;
-    if (ribbonDetailTimer) { clearInterval(ribbonDetailTimer); ribbonDetailTimer = null; }
-    ribbon.innerHTML = ""; ribbon.classList.remove("is-scrolling"); ribbon.removeAttribute("aria-label");
-    if (!list.length) return;
-    const makeRibbonItem = (p) => {
-      const item = document.createElement("div"); item.className = "ribbon-item";
-      const detail = p.detail || p.spotlight || p.description || "詳細情報は管理画面から設定できます";
-      item.innerHTML = `<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small><div class="ribbon-detail-marquee" title="${escapeHtml(detail)}"><span>${escapeHtml(detail)}</span><span aria-hidden="true">${escapeHtml(detail)}</span></div>`;
-      return item;
-    };
-    const fillTrack = (track) => {
-      track.innerHTML = "";
-      list.forEach(p => track.appendChild(makeRibbonItem(p)));
-      list.forEach(p => { const clone = makeRibbonItem(p); clone.setAttribute("aria-hidden", "true"); track.appendChild(clone); });
-    };
-    if (list.length > 5) {
-      const track = document.createElement("div"); track.className = "ribbon-track";
-      track.setAttribute("aria-label", "プログラム一覧と各企画の詳細を表示します");
-      fillTrack(track);
-      const duration = Math.min(120, Math.max(15, Number(state.ribbonSettings?.cycleDuration) || 56));
-      track.style.setProperty("--ribbon-duration", `${duration}s`);
-      ribbon.appendChild(track); ribbon.classList.add("is-scrolling");
-    } else {
-      list.forEach(p => ribbon.appendChild(makeRibbonItem(p)));
+    // 左側のKS PROGRAM LINEUP欄を各プログラム名に切り替え、
+    // 右側の帯には同じプログラムの出演者・出店内容などの詳細だけを流す。
+    const ribbon = $("ribbonItems");
+    const label = $("ribbonLabel");
+    if (!ribbon || !label) return;
+    if (ribbonProgramTimer) { clearInterval(ribbonProgramTimer); ribbonProgramTimer = null; }
+    ribbon.innerHTML = "";
+    ribbon.classList.remove("is-scrolling", "is-detail-ticker");
+    if (!list.length) {
+      setText("ribbonProgramTime", "--:--");
+      setText("ribbonProgramTitle", "PROGRAM");
+      ribbon.innerHTML = '<div class="ribbon-empty">プログラム未登録</div>';
+      return;
     }
+
+    const titleEl = $("ribbonProgramTitle");
+    const timeEl = $("ribbonProgramTime");
+    const showRibbonProgram = (index) => {
+      const p = list[index % list.length];
+      const detail = String(p.detail || p.spotlight || p.description || "詳細情報は管理画面から設定できます").trim();
+      if (titleEl) titleEl.textContent = p.title || "プログラム未登録";
+      if (timeEl) timeEl.textContent = p.time || "--:--";
+      ribbon.innerHTML = "";
+      const viewport = document.createElement("div");
+      viewport.className = "ribbon-detail-viewport";
+      viewport.title = detail;
+      const track = document.createElement("div");
+      track.className = "ribbon-detail-track ribbon-detail-track-wide";
+      const first = document.createElement("span");
+      first.textContent = detail;
+      const second = document.createElement("span");
+      second.textContent = detail;
+      second.setAttribute("aria-hidden", "true");
+      track.append(first, second);
+      viewport.appendChild(track);
+      ribbon.appendChild(viewport);
+      ribbon.classList.add("is-detail-ticker");
+      ribbon.dataset.programId = p.id || String(index);
+      ribbon.setAttribute("aria-label", `${p.title || "プログラム"}：${detail}`);
+    };
+
+    ribbonProgramIndex = ribbonProgramIndex % list.length;
+    showRibbonProgram(ribbonProgramIndex);
+    if (list.length > 1) {
+      // 詳細テキストが一巡するテンポで次のプログラムへ自動切り替え。
+      const rotateMs = Math.max(12000, Number(state.ribbonSettings?.detailInterval) || 22000);
+      ribbonProgramTimer = setInterval(() => {
+        ribbonProgramIndex = (ribbonProgramIndex + 1) % list.length;
+        showRibbonProgram(ribbonProgramIndex);
+      }, rotateMs);
+    }
+
   }
   function getVideoEmbed(url) {
     try { const u=new URL(url); const host=u.hostname.replace(/^www\./,""); let id="";
