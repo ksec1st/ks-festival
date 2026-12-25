@@ -4,10 +4,11 @@
   const defaults = {
     mode: "opening",
     event: { title: "CULTURE FESTIVAL", school: "KYOTO SHOUEI HIGH SCHOOL", dateLabel: "2027 — SCHOOL FESTIVAL", countdownTarget: "", standbyTitle: "COMING UP NEXT" },
-    programs: [{ id: "sample-1", title: "軽音楽部 LIVE", group: "軽音楽部", time: "10:30", description: "最高のステージをお楽しみください。" }, { id: "sample-2", title: "ダンスパフォーマンス", group: "ダンス部", time: "11:15", description: "エネルギッシュなパフォーマンスをお届けします。" }],
+    programs: [{ id: "sample-1", title: "軽音楽部 LIVE", group: "軽音楽部", time: "10:30", description: "最高のステージをお楽しみください。", detail: "出演：軽音楽部メンバー" }, { id: "sample-2", title: "ダンスパフォーマンス", group: "ダンス部", time: "11:15", description: "エネルギッシュなパフォーマンスをお届けします。", detail: "出演：ダンス部メンバー" }],
     news: [{ id: "sample-news", text: "KS Festivalへようこそ！本日はご来場ありがとうございます。", enabled: true }],
     background: { type: "gradient", url: "", overlay: 20 },
-    slideshow: { mainImages: [], logoImages: [], interval: 8 }
+    slideshow: { mainImages: [], logoImages: [], interval: 8 },
+    ribbonSettings: { cycleDuration: 56 }
   };
   const $ = id => document.getElementById(id);
   let state = structuredClone(defaults);
@@ -55,6 +56,9 @@
     $("logoSlideshowUrls").value = (slides.logoImages || []).join("\n");
     $("slideshowInterval").value = Math.min(60, Math.max(2, Number(slides.interval) || 8));
     $("slideshowIntervalValue").textContent = `${$("slideshowInterval").value}秒`;
+    const ribbonDuration = Math.min(120, Math.max(15, Number(state.ribbonSettings?.cycleDuration) || 56));
+    $("ribbonCycleDuration").value = ribbonDuration;
+    $("ribbonCycleDurationValue").textContent = `${ribbonDuration}秒`;
     renderPrograms(); renderNews();
   }
   function renderPrograms() {
@@ -63,7 +67,7 @@
     $("programEmpty").style.display=state.programs.length?"none":"block";
     state.programs.forEach(p=>{
       const row=document.createElement("div"); row.className="program-row";
-      row.innerHTML=`<div class="row-time">${escapeHtml(p.time||"--:--")}</div><div class="row-content"><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.group||"担当未設定")}　${escapeHtml(p.description||"")}</small></div><div class="row-actions"><button class="text-button" data-edit="${escapeHtml(p.id)}">編集</button><button class="text-button delete" data-delete="${escapeHtml(p.id)}">削除</button></div>`;
+      row.innerHTML=`<div class="row-time">${escapeHtml(p.time||"--:--")}</div><div class="row-content"><b>${escapeHtml(p.title)}</b><small>${escapeHtml(p.group||"担当未設定")}　${escapeHtml(p.description||"")} ${p.detail ? "｜ " + escapeHtml(p.detail) : ""}</small></div><div class="row-actions"><button class="text-button" data-edit="${escapeHtml(p.id)}">編集</button><button class="text-button delete" data-delete="${escapeHtml(p.id)}">削除</button></div>`;
       list.appendChild(row);
     });
     list.querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openProgram(b.dataset.edit)));
@@ -84,7 +88,7 @@
     const p=state.programs.find(x=>x.id===id);
     $("programForm").reset(); $("programId").value=p?.id||"";
     $("programTitleInput").value=p?.title||""; $("programGroupInput").value=p?.group||"";
-    $("programTimeInput").value=p?.time||""; $("programDescriptionInput").value=p?.description||"";
+    $("programTimeInput").value=p?.time||""; $("programDescriptionInput").value=p?.description||""; $("programDetailInput").value=p?.detail||"";
     $("programDialogTitle").textContent=p?"プログラムを編集":"プログラムを追加";
     $("programDialog").showModal();
   }
@@ -94,11 +98,16 @@
     $("newsEnabledInput").checked=n?n.enabled:true; $("newsDialogTitle").textContent=n?"NEWSを編集":"NEWSを追加";
     $("newsDialog").showModal();
   }
+  $("ribbonCycleDuration").addEventListener("input",()=>{ $("ribbonCycleDurationValue").textContent = `${$("ribbonCycleDuration").value}秒`; });
+  $("saveRibbonSettingsButton").addEventListener("click",()=>{
+    state.ribbonSettings = { ...(state.ribbonSettings || {}), cycleDuration: Math.min(120, Math.max(15, Number($("ribbonCycleDuration").value) || 56)) };
+    save("PROGRAM LINEUPの表示設定を保存しました");
+  });
   $("addProgramButton").addEventListener("click",()=>openProgram(""));
   $("saveProgramButton").addEventListener("click",e=>{
     e.preventDefault(); const title=$("programTitleInput").value.trim(); if(!title){$("programTitleInput").focus();return;}
     const id=$("programId").value||`program-${Date.now()}`;
-    const item={id,title,group:$("programGroupInput").value.trim(),time:$("programTimeInput").value,description:$("programDescriptionInput").value.trim()};
+    const item={id,title,group:$("programGroupInput").value.trim(),time:$("programTimeInput").value,description:$("programDescriptionInput").value.trim(),detail:$("programDetailInput").value.trim()};
     const i=state.programs.findIndex(p=>p.id===id); if(i>=0)state.programs[i]=item;else state.programs.push(item);
     $("programDialog").close();save("プログラムを保存しました");
   });
