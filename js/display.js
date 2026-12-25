@@ -77,41 +77,32 @@
     setText("programGroup", current?.group || "");
     setText("programDescription", current?.description || "次の企画をお待ちください。");
 
+    // 下部PROGRAM LINEUPは従来のカード構成を維持し、各カード内で詳細だけを
+    // 横方向にゆっくり流す。6件以上の場合はカード列全体も左へ連続スクロール。
     const ribbon = $("ribbonItems"); if (!ribbon) return;
     if (ribbonDetailTimer) { clearInterval(ribbonDetailTimer); ribbonDetailTimer = null; }
     ribbon.innerHTML = ""; ribbon.classList.remove("is-scrolling"); ribbon.removeAttribute("aria-label");
     if (!list.length) return;
-    let detailMode = false;
-    const detailText = p => p.detail || p.spotlight || p.description || "詳細情報は管理画面から設定できます";
-    const makeRibbonItem = (p, detail=false) => {
+    const makeRibbonItem = (p) => {
       const item = document.createElement("div"); item.className = "ribbon-item";
-      if (detail) {
-        item.classList.add("is-detail");
-        item.innerHTML = `<span class="ribbon-detail-label">DETAIL / INFO</span><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(detailText(p))}</small>`;
-      } else {
-        item.innerHTML = `<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small>`;
-      }
+      const detail = p.detail || p.spotlight || p.description || "詳細情報は管理画面から設定できます";
+      item.innerHTML = `<time>${escapeHtml(p.time || "--:--")}</time><strong>${escapeHtml(p.title)}</strong><small>${escapeHtml(p.group || "PROGRAM")}</small><div class="ribbon-detail-marquee" title="${escapeHtml(detail)}"><span>${escapeHtml(detail)}</span><span aria-hidden="true">${escapeHtml(detail)}</span></div>`;
       return item;
     };
-    const fillTrack = (track, detail) => {
+    const fillTrack = (track) => {
       track.innerHTML = "";
-      list.forEach(p => track.appendChild(makeRibbonItem(p, detail)));
-      list.forEach(p => { const clone = makeRibbonItem(p, detail); clone.setAttribute("aria-hidden", "true"); track.appendChild(clone); });
+      list.forEach(p => track.appendChild(makeRibbonItem(p)));
+      list.forEach(p => { const clone = makeRibbonItem(p); clone.setAttribute("aria-hidden", "true"); track.appendChild(clone); });
     };
     if (list.length > 5) {
       const track = document.createElement("div"); track.className = "ribbon-track";
-      track.setAttribute("aria-label", "プログラム一覧と各企画の詳細を交互に表示します");
-      fillTrack(track, false);
+      track.setAttribute("aria-label", "プログラム一覧と各企画の詳細を表示します");
+      fillTrack(track);
       const duration = Math.min(120, Math.max(15, Number(state.ribbonSettings?.cycleDuration) || 56));
       track.style.setProperty("--ribbon-duration", `${duration}s`);
-      track.addEventListener("animationiteration", () => { detailMode = !detailMode; fillTrack(track, detailMode); });
       ribbon.appendChild(track); ribbon.classList.add("is-scrolling");
     } else {
-      const renderStatic = () => { ribbon.innerHTML = ""; list.forEach(p => ribbon.appendChild(makeRibbonItem(p, detailMode))); };
-      renderStatic();
-      // 5件以下は固定レイアウトを維持し、12秒ごとに詳細表示へ切り替える。
-      const detailInterval = Math.min(120, Math.max(15, Number(state.ribbonSettings?.cycleDuration) || 56));
-      ribbonDetailTimer = setInterval(() => { detailMode = !detailMode; renderStatic(); }, detailInterval * 1000);
+      list.forEach(p => ribbon.appendChild(makeRibbonItem(p)));
     }
   }
   function getVideoEmbed(url) {
@@ -268,7 +259,8 @@
   function render() {
     document.body.dataset.mode=state.mode||"opening"; const e=state.event||defaults.event;
     setText("eventYear", (e.dateLabel||"2027").match(/20\d{2}/)?.[0]||"2027");
-    setText("eventTitleHeader", e.school || "学校名未設定");
+    setText("eventTitleHeader", e.title || "イベントタイトル未設定");
+    setText("eventSchoolHeader", e.school || "学校名未設定");
     // PHASE 6では校名テキストをロゴスライドショーに置き換えているため、要素がなくても続行する。
     setText("brandSchool", (e.school||"KYOTO SHOUEI").replace(/ HIGH SCHOOL/i,""));
     setText("eventDateLabel", e.dateLabel||"SCHOOL FESTIVAL");
