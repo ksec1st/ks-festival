@@ -6,15 +6,14 @@
   <title>KS Festival | Broadcast Display</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Nunito+Sans:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=20261219-phase7-program-ribbon"><script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script><script defer src="./js/firebase-config.js?v=20261219-phase7-program-ribbon"></script><script defer src="./js/firebase.js?v=20261219-phase7-program-ribbon"></script><script defer src="./js/display.js?v=20261219-phase7-program-ribbon"></script>
+  <link rel="stylesheet" href="./css/style.css?v=20261226-phase8-school-clock-details-2"><script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script><script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script><script defer src="./js/firebase-config.js?v=20261226-phase8-school-clock-details-2"></script><script defer src="./js/firebase.js?v=20261226-phase8-school-clock-details-2"></script><script defer src="./js/display.js?v=20261226-phase8-school-clock-details-2"></script>
 </head>
 <body class="display-page">
   <div class="background-glow glow-a"></div><div class="background-glow glow-b"></div>
   <main class="broadcast-shell" id="broadcastShell">
     <header class="broadcast-header">
       <div class="header-timer-block">
-        <div class="countdown" id="countdown">00:00:00</div>
-        <div class="header-subtitle"><span id="eventYear">2027</span><span id="eventTitleHeader">KS FESTIVAL — SCHOOL CULTURE FESTIVAL</span></div>
+        <div class="header-subtitle"><span id="eventYear">2027</span><span id="eventTitleHeader">KYOTO SHOUEI HIGH SCHOOL</span></div>
       </div>
       <div class="header-brand">
         <div class="logo-slideshow" id="logoSlideshow"><img class="slide-image is-visible" alt="ロゴスライド" /><img class="slide-image" alt="ロゴスライド" /></div>
@@ -44,7 +43,7 @@
           <p class="feature-description" id="programDescription">最高のステージをお楽しみください。</p>
         </div>
         <div class="feature-vs">✦</div>
-        <div class="feature-clock"><span>CURRENT TIME</span><strong id="currentClock">--:--:--</strong><small id="currentDate">----</small></div>
+        <div class="feature-clock feature-clock-countdown"><span>COUNTDOWN</span><strong class="countdown" id="countdown">00:00:00</strong><div class="clock-current-label">CURRENT TIME</div><b id="currentClock">--:--:--</b><small id="currentDate">----</small></div>
       </aside>
     </section>
 

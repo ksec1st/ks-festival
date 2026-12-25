@@ -6,13 +6,13 @@
   <title>KS Festival | Admin</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Nunito+Sans:wght@400;500;600;700;800;900&family=Noto+Sans+JP:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/admin.css">
+  <link rel="stylesheet" href="./css/admin.css?v=20261226-phase8-program-details">
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
   <script defer src="https://www.gstatic.com/firebasejs/10.12.5/firebase-database-compat.js"></script>
-  <script defer src="./js/firebase-config.js"></script>
-  <script defer src="./js/firebase.js"></script>
-  <script defer src="./js/admin.js"></script>
+  <script defer src="./js/firebase-config.js?v=20261226-phase8-program-details"></script>
+  <script defer src="./js/firebase.js?v=20261226-phase8-program-details"></script>
+  <script defer src="./js/admin.js?v=20261226-phase8-program-details-2"></script>
 </head>
 <body class="admin-page">
   <aside class="sidebar">
@@ -53,6 +53,7 @@
 
     <section class="tab-panel" id="tab-programs">
       <div class="section-intro"><div><span class="panel-kicker">PROGRAM MANAGER</span><h2>プログラム管理</h2><p>文化祭の企画・出演情報を登録します。</p></div><button class="primary-button" id="addProgramButton">＋ プログラムを追加</button></div>
+      <article class="panel program-ribbon-settings"><div class="panel-heading"><div><span class="panel-kicker">PROGRAM LINEUP DISPLAY</span><h3>下部ラインナップの表示設定</h3></div></div><label>PROGRAM LINEUP 1周・詳細切替時間 <output id="ribbonCycleDurationValue">56秒</output><input id="ribbonCycleDuration" type="range" min="15" max="120" step="1" value="56"></label><p class="help-text">6件以上の場合は、設定した時間で左方向へ1周スクロールし、次の1周では各企画の出店内容・出演者などの詳細を表示します。5件以下の場合も同じ間隔で表示内容を切り替えます。</p><button class="primary-button" id="saveRibbonSettingsButton">表示設定を保存 <span>→</span></button></article>
       <div class="panel table-panel"><div class="table-head"><span>PROGRAM LIST</span><small id="programCountLabel">0 ITEMS</small></div><div id="programList" class="program-list"></div><div class="empty-state" id="programEmpty">まだプログラムがありません。<br>「プログラムを追加」から登録してください。</div></div>
     </section>
 
@@ -85,7 +86,7 @@
     <footer class="admin-footer"><span>KS FESTIVAL CONTROL CENTER</span><span>DESIGNED FOR THE BIG DAY ✦</span></footer>
   </main>
 
-  <dialog id="programDialog" class="editor-dialog"><form method="dialog" id="programForm"><div class="dialog-head"><div><span class="panel-kicker">PROGRAM EDITOR</span><h3 id="programDialogTitle">プログラムを追加</h3></div><button class="icon-close" value="cancel" aria-label="閉じる">×</button></div><input type="hidden" id="programId"><label>企画名<input id="programTitleInput" required maxlength="70" placeholder="例：軽音楽部 LIVE"></label><label>出演団体・担当<input id="programGroupInput" maxlength="60" placeholder="例：軽音楽部"></label><label>開始時刻<input id="programTimeInput" type="time"></label><label>説明<textarea id="programDescriptionInput" rows="3" maxlength="180" placeholder="企画の紹介文"></textarea></label><div class="dialog-actions"><button class="secondary-button" value="cancel">キャンセル</button><button class="primary-button" id="saveProgramButton" value="default">保存する</button></div></form></dialog>
+  <dialog id="programDialog" class="editor-dialog"><form method="dialog" id="programForm"><div class="dialog-head"><div><span class="panel-kicker">PROGRAM EDITOR</span><h3 id="programDialogTitle">プログラムを追加</h3></div><button class="icon-close" value="cancel" aria-label="閉じる">×</button></div><input type="hidden" id="programId"><label>企画名<input id="programTitleInput" required maxlength="70" placeholder="例：軽音楽部 LIVE"></label><label>出演団体・担当<input id="programGroupInput" maxlength="60" placeholder="例：軽音楽部"></label><label>開始時刻<input id="programTimeInput" type="time"></label><label>説明<textarea id="programDescriptionInput" rows="3" maxlength="180" placeholder="企画の紹介文（右側のUP NEXTに表示）"></textarea></label><label>出店内容・出演者など（下部PROGRAM LINEUPで表示）<textarea id="programDetailInput" rows="3" maxlength="220" placeholder="例：焼きそば・ドリンク販売／出演：〇〇、△△"></textarea></label><div class="dialog-actions"><button class="secondary-button" value="cancel">キャンセル</button><button class="primary-button" id="saveProgramButton" value="default">保存する</button></div></form></dialog>
 
   <dialog id="newsDialog" class="editor-dialog"><form method="dialog" id="newsForm"><div class="dialog-head"><div><span class="panel-kicker">NEWS EDITOR</span><h3 id="newsDialogTitle">NEWSを追加</h3></div><button class="icon-close" value="cancel" aria-label="閉じる">×</button></div><input type="hidden" id="newsId"><label>お知らせ内容<input id="newsTextInput" required maxlength="160" placeholder="例：まもなく開演します！"></label><label class="check-label"><input type="checkbox" id="newsEnabledInput" checked> このNEWSを表示する</label><div class="dialog-actions"><button class="secondary-button" value="cancel">キャンセル</button><button class="primary-button" id="saveNewsButton" value="default">保存する</button></div></form></dialog>
   <section class="auth-gate" id="authGate" hidden>
