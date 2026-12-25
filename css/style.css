@@ -119,68 +119,17 @@ html, body.display-page { width:100%; height:100%; min-width:0; min-height:0; ov
 @media (prefers-reduced-motion: reduce) { .ribbon-track { animation-duration:180s; } }
 
 
-/* PHASE 8: school identity, relocated countdown and rotating program details */
-.header-timer-block { display:flex; align-items:center; min-height:0; }
-.header-subtitle { margin-top:0; font-size:clamp(13px,1.25vw,20px); font-weight:800; letter-spacing:.04em; }
-.header-subtitle span:first-child { font-size:.85em; }
-.feature-clock-countdown { margin-top:1.1vh; padding-top:1vh; gap:2px; }
-.feature-clock-countdown > span { color:#a9d9e9; }
-.feature-clock-countdown .countdown { display:block; font-size:clamp(34px,3.5vw,54px); line-height:1; color:#9de4f5; margin:4px 0 2px; }
-.clock-current-label { margin-top:5px; font:8px "DM Mono",monospace; letter-spacing:.2em; color:#aec4d2; }
-.feature-clock-countdown #currentClock { font:600 13px "DM Mono",monospace; letter-spacing:.08em; color:#f2f8fb; margin:2px 0; }
-.feature-clock-countdown small { font-size:8px; }
-.ribbon-detail-label { display:block; color:#9de4f5; font:700 8px "DM Mono",monospace; letter-spacing:.16em; margin-bottom:4px; }
-.ribbon-item.is-detail strong { color:#f2f8fb; }
-.ribbon-item.is-detail small { white-space:normal; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
-.ribbon-items.is-scrolling .ribbon-item { flex-basis:clamp(190px,20vw,270px); width:clamp(190px,20vw,270px); min-width:clamp(190px,20vw,270px); }
-
-
-/* PHASE 8.1: event identity header and per-program detail marquee */
-.header-subtitle { display:flex; flex-wrap:wrap; gap:clamp(7px,1vw,16px); align-items:center; }
-#eventYear { flex:none; }
-#eventTitleHeader { color:#f3f8fc; }
-#eventSchoolHeader { color:#a9c5d8; font-size:.82em; font-weight:600; }
-.ribbon-item { min-width:0; }
-.ribbon-detail-marquee { display:flex; gap:2.5rem; overflow:hidden; white-space:nowrap; width:100%; margin-top:4px; color:#a9c5d8; font-size:8px; line-height:1.35; }
-.ribbon-detail-marquee span { flex:none; min-width:100%; animation:ribbonDetailText 18s linear infinite; }
-.ribbon-detail-marquee span[aria-hidden="true"] { margin-left:2.5rem; }
-.ribbon-items.is-scrolling .ribbon-item { flex:0 0 clamp(190px,20vw,270px); width:clamp(190px,20vw,270px); min-width:clamp(190px,20vw,270px); }
-@keyframes ribbonDetailText { 0%,12% { transform:translateX(0); } 88%,100% { transform:translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .ribbon-detail-marquee span { animation-duration:60s; } }
-@media(max-width:620px) { .header-subtitle { gap:5px 8px; white-space:normal; } #eventSchoolHeader { flex-basis:100%; } }
-
-
-/* PHASE 8.2: static program titles with a separate details ticker */
-.program-ribbon { display:flex; align-items:stretch; min-height:clamp(76px,10vh,112px); }
-.ribbon-label { flex:0 0 clamp(92px,10vw,132px); }
-.ribbon-items { display:flex; flex:1 1 auto; min-width:0; min-height:0; overflow:hidden; align-items:stretch; }
-.ribbon-item { position:relative; display:flex; flex:1 1 0; flex-direction:column; justify-content:center; gap:3px; min-width:0; width:auto; padding:10px clamp(9px,1.1vw,18px) 16px; overflow:hidden; }
-.ribbon-item .ribbon-time { display:block; flex:none; color:#a3e3f3; font:700 clamp(9px,.72vw,12px) "Nunito Sans","Noto Sans JP",sans-serif; }
-.ribbon-item .ribbon-program-title { display:block; flex:none; color:#f3f8fc; font-size:clamp(10px,.88vw,14px); line-height:1.25; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ribbon-item .ribbon-program-group { display:block; flex:none; color:#b1c2ce; font-size:clamp(8px,.62vw,10px); line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-.ribbon-detail-marquee { position:absolute; left:clamp(9px,1.1vw,18px); right:clamp(9px,1.1vw,18px); bottom:5px; height:12px; margin:0; overflow:hidden; white-space:nowrap; color:#9fc7d8; font-size:8px; line-height:12px; }
-.ribbon-detail-track { display:flex; width:max-content; min-width:max-content; animation:ribbonDetailTicker 22s linear infinite; }
-.ribbon-detail-track span { flex:none; padding-right:4rem; }
-.ribbon-items.is-scrolling { display:block; position:relative; white-space:nowrap; overflow:hidden; }
-.ribbon-items.is-scrolling .ribbon-track { display:flex; align-items:stretch; width:max-content; min-width:max-content; height:100%; animation:ribbonProgramScroll var(--ribbon-duration,56s) linear infinite; will-change:transform; }
-.ribbon-items.is-scrolling .ribbon-item { flex:0 0 clamp(190px,20vw,270px); width:clamp(190px,20vw,270px); min-width:clamp(190px,20vw,270px); }
-.ribbon-items.is-scrolling:hover .ribbon-track, .ribbon-item:hover .ribbon-detail-track { animation-play-state:paused; }
-@keyframes ribbonDetailTicker { from { transform:translateX(0); } to { transform:translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .ribbon-track, .ribbon-detail-track { animation-duration:180s !important; } }
-@media(max-width:620px) { .program-ribbon { min-height:82px; } .ribbon-label { flex-basis:70px; } .ribbon-item { padding-left:7px; padding-right:7px; } .ribbon-detail-marquee { left:7px; right:7px; } }
-
-
-/* PHASE 8.3: rotate program title in the former KS PROGRAM LINEUP label;
-   scroll only the matching program's performer / shop details in the ribbon. */
-.ribbon-label { flex:0 0 clamp(170px,22vw,290px); width:auto; min-width:0; padding:0 clamp(10px,1.2vw,20px); gap:clamp(8px,1vw,14px); }
-.ribbon-label b { flex:none; }
-.ribbon-current-program { display:flex; flex:1 1 auto; min-width:0; flex-direction:column; justify-content:center; gap:4px; }
-.ribbon-current-program small { color:#a3e3f3; font:700 clamp(9px,.72vw,12px) "Nunito Sans","Noto Sans JP",sans-serif; }
-.ribbon-current-program strong { display:block; color:#f3f8fc; font-size:clamp(10px,.95vw,15px); line-height:1.25; font-weight:900; white-space:normal; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
-.ribbon-items.is-detail-ticker { display:flex; flex:1 1 auto; min-width:0; align-items:center; overflow:hidden; padding:0 clamp(12px,1.5vw,24px); }
-.ribbon-detail-viewport { display:block; width:100%; min-width:0; overflow:hidden; white-space:nowrap; color:#c4d9e5; font-size:clamp(9px,.8vw,12px); }
-.ribbon-detail-track-wide { display:flex; width:max-content; min-width:max-content; animation:ribbonDetailTicker 22s linear infinite; }
-.ribbon-detail-track-wide span { flex:none; padding-right:7vw; }
-.ribbon-empty { color:#91aabc; font-size:11px; }
-@media(max-width:900px) { .ribbon-label { flex-basis:30%; } }
-@media(max-width:620px) { .ribbon-label { flex-basis:38%; padding:0 7px; } .ribbon-label b { font-size:20px; } .ribbon-current-program strong { font-size:10px; } .ribbon-items.is-detail-ticker { padding:0 8px; } }
+/* PHASE 8.4: lineup pass first, then per-program detail ticker */
+.program-ribbon { position:relative; }
+.ribbon-label.is-detail-label { width:clamp(190px,22vw,300px); gap:12px; padding-right:1vw; }
+.ribbon-current-program { min-width:0; display:flex; flex-direction:column; gap:3px; }
+.ribbon-current-program time { color:#a3e3f3; font:700 13px "Nunito Sans","Noto Sans JP",sans-serif; }
+.ribbon-current-program strong { color:#f2f8fc; font-size:clamp(10px,.9vw,14px); line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+.ribbon-items.is-detail-mode { display:flex; align-items:center; min-width:0; }
+.ribbon-detail-window { width:100%; min-width:0; overflow:hidden; white-space:nowrap; display:flex; align-items:center; }
+.ribbon-detail-track { display:flex; align-items:center; width:max-content; min-width:max-content; gap:5vw; animation:ribbonDetailScroll var(--detail-duration,18s) linear infinite; will-change:transform; }
+.ribbon-detail-track span { color:#d7e6ef; font-size:clamp(11px,.95vw,15px); font-weight:600; padding-right:1vw; }
+@keyframes ribbonDetailScroll { from { transform:translateX(0); } to { transform:translateX(-50%); } }
+/* The separator below the slideshow is nudged slightly upward for a tighter join. */
+.accent-line-bottom { height:6px; margin-top:-.25vh; position:relative; z-index:2; }
+@media(max-width:620px) { .ribbon-label.is-detail-label { width:155px; } .ribbon-current-program strong { font-size:10px; } }
