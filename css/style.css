@@ -133,3 +133,18 @@ html, body.display-page { width:100%; height:100%; min-width:0; min-height:0; ov
 .ribbon-item.is-detail strong { color:#f2f8fb; }
 .ribbon-item.is-detail small { white-space:normal; line-height:1.35; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .ribbon-items.is-scrolling .ribbon-item { flex-basis:clamp(190px,20vw,270px); width:clamp(190px,20vw,270px); min-width:clamp(190px,20vw,270px); }
+
+
+/* PHASE 8.1: event identity header and per-program detail marquee */
+.header-subtitle { display:flex; flex-wrap:wrap; gap:clamp(7px,1vw,16px); align-items:center; }
+#eventYear { flex:none; }
+#eventTitleHeader { color:#f3f8fc; }
+#eventSchoolHeader { color:#a9c5d8; font-size:.82em; font-weight:600; }
+.ribbon-item { min-width:0; }
+.ribbon-detail-marquee { display:flex; gap:2.5rem; overflow:hidden; white-space:nowrap; width:100%; margin-top:4px; color:#a9c5d8; font-size:8px; line-height:1.35; }
+.ribbon-detail-marquee span { flex:none; min-width:100%; animation:ribbonDetailText 18s linear infinite; }
+.ribbon-detail-marquee span[aria-hidden="true"] { margin-left:2.5rem; }
+.ribbon-items.is-scrolling .ribbon-item { flex:0 0 clamp(190px,20vw,270px); width:clamp(190px,20vw,270px); min-width:clamp(190px,20vw,270px); }
+@keyframes ribbonDetailText { 0%,12% { transform:translateX(0); } 88%,100% { transform:translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .ribbon-detail-marquee span { animation-duration:60s; } }
+@media(max-width:620px) { .header-subtitle { gap:5px 8px; white-space:normal; } #eventSchoolHeader { flex-basis:100%; } }
