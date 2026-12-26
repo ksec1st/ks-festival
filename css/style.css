@@ -155,3 +155,43 @@ html, body.display-page { width:100%; height:100%; min-width:0; min-height:0; ov
 .ribbon-detail-viewport { display:block; position:relative; flex:1 1 auto; min-width:0; width:100%; overflow:hidden; white-space:nowrap; }
 .ribbon-detail-track-wide { display:block; width:max-content; min-width:max-content; animation:ribbonDetailTicker 18s linear infinite; will-change:transform; }
 @media (max-width:900px) { .ribbon-label { flex-basis:22%; width:22%; min-width:100px; } .ribbon-lineup-track .ribbon-item { flex-basis:var(--ribbon-card-width, 220px) !important; min-width:var(--ribbon-card-width, 220px) !important; width:var(--ribbon-card-width, 220px) !important; } }
+
+
+/* PHASE 8.4.5: vertically centered detail ticker, safe leading inset, slightly faster motion */
+.ribbon-items.is-detail-ticker {
+  align-items: center !important;
+  justify-content: stretch;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+}
+.ribbon-detail-viewport {
+  display: flex !important;
+  align-items: center !important;
+  height: 100% !important;
+  min-height: 100%;
+  padding-left: 26px !important;
+  box-sizing: border-box;
+}
+.ribbon-detail-track-wide {
+  display: flex !important;
+  align-items: center !important;
+  height: 100% !important;
+  min-height: 100%;
+  animation: ribbonDetailTicker 16.5s linear infinite !important;
+  will-change: transform;
+}
+.ribbon-detail-track-wide span {
+  display: block;
+  flex: 0 0 auto;
+  align-self: center;
+  line-height: 1.5;
+  padding: 0 26px 0 0;
+  white-space: nowrap;
+}
+@keyframes ribbonDetailTicker {
+  from { transform: translateX(24px); }
+  to { transform: translateX(-100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ribbon-detail-track-wide { animation-duration: 16.5s !important; }
+}
