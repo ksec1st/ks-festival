@@ -111,9 +111,10 @@
       viewport.title = detail;
       const track = document.createElement("div");
       track.className = "ribbon-detail-track ribbon-detail-track-wide";
-      const first = document.createElement("span"); first.textContent = detail;
-      const second = document.createElement("span"); second.textContent = detail; second.setAttribute("aria-hidden", "true");
-      track.append(first, second);
+      // 詳細文は1つだけ表示する（同じ文章の二重表示を防止）。
+      const detailText = document.createElement("span");
+      detailText.textContent = detail;
+      track.appendChild(detailText);
       viewport.appendChild(track);
       ribbon.appendChild(viewport);
       ribbon.classList.add("is-detail-ticker");
