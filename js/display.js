@@ -159,6 +159,11 @@
         item.setAttribute("aria-hidden", "true");
         track.appendChild(item);
       });
+      // 一覧の件数が少なくても空白だけが残らないよう、
+      // 1セットが表示幅を満たすカード幅を割り当てる。
+      const visibleWidth = Math.max(1, ribbon.clientWidth || ribbon.getBoundingClientRect().width || 1);
+      const cardWidth = Math.max(220, Math.ceil(visibleWidth / list.length));
+      track.style.setProperty("--ribbon-card-width", `${cardWidth}px`);
       track.style.setProperty("--ribbon-duration", `${lineupDuration / 1000}s`);
       ribbon.appendChild(track);
       ribbon.classList.add("is-lineup-scrolling");
