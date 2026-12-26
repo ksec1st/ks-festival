@@ -100,27 +100,28 @@
     const lineupDuration = Math.max(12, Number(state.ribbonSettings?.cycleDuration) || 56) * 1000;
     const detailDuration = Math.max(8, Number(state.ribbonSettings?.detailInterval) || 22) * 1000;
 
-    // 管理画面/Firebase側に同じ詳細文が連続して保存されている場合も、
-    // 放送画面では同一内容を1回だけ表示する。
+    // 管理画面の詳細欄に同じ文章が連続して保存されている場合だけ、
+    // 完全一致する2回目を取り除く。正規表現の動的生成は使わず安全に処理する。
     const normalizeDetailText = (value) => {
-      let text = String(value ?? "").replace(/\s+/g, " ").trim();
+      const text = String(value ?? "").replace(/[\s　]+/g, " ").trim();
       if (!text) return "詳細情報は管理画面から設定できます";
-      const separator = "[\s　|｜・、,;；:：/／\-—]*";
-      // 「本文 + 区切り + 同じ本文」の形で重複している場合に後半を除去。
-      for (let split = Math.ceil(text.length / 2); split < text.length; split++) {
-        const left = text.slice(0, split).trim();
-        const right = text.slice(split).trim().replace(/^[\s　|｜・、,;；:：/／\-—]+/, "");
-        if (left && right && left === right) return left;
-      }
-      // 空白や記号を挟んだ完全な連続重複にも対応。
-      const repeated = text.match(new RegExp(`^(.+?)${separator}\\1$`));
+
+      // 「本文 + 区切り記号 + 同じ本文」の重複を検出。
+      const repeated = text.match(/^(.+?)(?:[\s　|｜・、,;；:：/／-]+)\1$/u);
       if (repeated?.[1]) return repeated[1].trim();
+
+      // 区切りなしで本文が2回連結されたケース。
+      if (text.length % 2 === 0) {
+        const half = text.length / 2;
+        if (text.slice(0, half) === text.slice(half)) return text.slice(0, half).trim();
+      }
       return text;
     };
 
     const showDetail = (index) => {
       const p = list[index % list.length];
-      const detail = normalizeDetailText(p.detail || p.spotlight || p.description || "詳細情報は管理画面から設定できます");
+      const rawDetail = p.detail || p.spotlight || p.programDetail || p.performer || p.description || "詳細情報は管理画面から設定できます";
+      const detail = normalizeDetailText(rawDetail);
       if (titleEl) titleEl.textContent = p.title || "プログラム未登録";
       if (timeEl) timeEl.textContent = p.time || "--:--";
       ribbon.innerHTML = "";
