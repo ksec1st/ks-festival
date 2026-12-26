@@ -148,22 +148,22 @@
         return item;
       };
 
-      if (list.length > 5) {
-        const track = document.createElement("div");
-        track.className = "ribbon-lineup-track";
-        list.forEach(p => track.appendChild(makeItem(p)));
-        list.forEach(p => { const item = makeItem(p); item.setAttribute("aria-hidden", "true"); track.appendChild(item); });
-        track.style.setProperty("--ribbon-duration", `${lineupDuration / 1000}s`);
-        ribbon.appendChild(track);
-        ribbon.classList.add("is-lineup-scrolling");
-        ribbon.setAttribute("aria-label", "プログラム一覧を左方向へスクロールします");
-        // CSSの1周アニメーション完了後に、詳細紹介へ切り替える。
-        ribbonProgramTimer = setTimeout(startDetailSequence, lineupDuration);
-      } else {
-        list.forEach(p => ribbon.appendChild(makeItem(p)));
-        // 5件以下は従来どおり固定一覧を一定時間見せてから詳細へ。
-        ribbonProgramTimer = setTimeout(startDetailSequence, lineupDuration);
-      }
+      // 件数ではなく表示幅で判断する。5件でも画面幅を超える場合は
+      // 一覧を左へ流し、1周が終わったあと詳細ティッカーへ移行する。
+      const track = document.createElement("div");
+      track.className = "ribbon-lineup-track";
+      list.forEach(p => track.appendChild(makeItem(p)));
+      list.forEach(p => {
+        const item = makeItem(p);
+        item.setAttribute("aria-hidden", "true");
+        track.appendChild(item);
+      });
+      track.style.setProperty("--ribbon-duration", `${lineupDuration / 1000}s`);
+      ribbon.appendChild(track);
+      ribbon.classList.add("is-lineup-scrolling");
+      ribbon.setAttribute("aria-label", "プログラム一覧を左方向へスクロールします");
+      // CSSの1周アニメーション完了後に、詳細紹介へ切り替える。
+      ribbonProgramTimer = setTimeout(startDetailSequence, lineupDuration);
     };
 
     // 再描画のたびに必ず一覧フェーズから開始。Firebase更新後も状態が崩れない。
